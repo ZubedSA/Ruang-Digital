@@ -101,7 +101,12 @@ export default function NewProductPage() {
       router.push('/admin/products');
       router.refresh();
     } catch (err: any) {
-      setErrorMessage(err.message);
+      const msg = err?.message || '';
+      if (msg === 'Failed to fetch') {
+        setErrorMessage('Koneksi ke server terputus atau ukuran foto terlalu besar (batas Vercel 4,5 MB). Coba kurangi jumlah foto atau periksa koneksi Anda.');
+      } else {
+        setErrorMessage(msg || 'Gagal menyimpan produk.');
+      }
     } finally {
       setLoading(false);
     }

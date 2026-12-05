@@ -39,7 +39,7 @@ export function MultiImageUploader({
    * Compress image client-side via HTML5 Canvas into lightweight WebP/JPEG Data URL
    * This guarantees 100% cloud reliability on Cloudflare Workers without needing local disk writes.
    */
-  const compressImage = (file: File, maxDim = 1200, quality = 0.82): Promise<string> => {
+  const compressImage = (file: File, maxDim = 900, quality = 0.78): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (e) => {
