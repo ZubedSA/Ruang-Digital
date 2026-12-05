@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { generateSlug } from '@ruang-digital/utils';
 import { getAdminProductsList, neonQuery } from '@/lib/neon';
 
@@ -113,6 +114,9 @@ export async function POST(req: NextRequest) {
         ]
       );
     }
+
+    revalidatePath('/');
+    revalidatePath('/produk');
 
     const product = {
       id: newId,

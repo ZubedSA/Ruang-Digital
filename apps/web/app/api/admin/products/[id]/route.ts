@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { generateSlug } from '@ruang-digital/utils';
 import { getAdminProductById, neonQuery } from '@/lib/neon';
 
@@ -202,6 +203,9 @@ export async function PUT(
       }
     }
 
+    revalidatePath('/');
+    revalidatePath('/produk');
+
     // Return the updated product
     const updatedProduct = await getAdminProductById(id);
     return NextResponse.json({ success: true, product: updatedProduct });
@@ -248,6 +252,8 @@ export async function DELETE(
         'UPDATE "Product" SET status = \'ARCHIVED\', "updatedAt" = NOW() WHERE id = $1',
         [id]
       );
+      revalidatePath('/');
+      revalidatePath('/produk');
       return NextResponse.json({
         success: true,
         message: 'Produk memiliki riwayat pesanan, sehingga otomatis diarsipkan (ARCHIVED).',
@@ -259,6 +265,9 @@ export async function DELETE(
     await neonQuery('DELETE FROM "ProductVariant" WHERE "productId" = $1', [id]);
     await neonQuery('DELETE FROM "ProductImage" WHERE "productId" = $1', [id]);
     await neonQuery('DELETE FROM "Product" WHERE id = $1', [id]);
+
+    revalidatePath('/');
+    revalidatePath('/produk');
 
     return NextResponse.json({
       success: true,

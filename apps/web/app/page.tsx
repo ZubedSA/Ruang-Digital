@@ -6,7 +6,7 @@ import { ArrowRight, Sparkles, Laptop, BookOpen, Layers, ShoppingBag, ShieldChec
 
 import { getStoreCategories, getStoreFeaturedProducts, getStoreDigitalProducts, getStorePhysicalProducts } from '@/lib/neon';
 
-export const revalidate = 60; // Revalidate cache every 60s
+export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   let categories: any[] = [];
@@ -23,17 +23,20 @@ export default async function HomePage() {
       prisma.product.findMany({
         where: { status: 'ACTIVE', isFeatured: true },
         include: { category: true },
+        orderBy: { createdAt: 'desc' },
         take: 4,
       }),
       prisma.product.findMany({
         where: { status: 'ACTIVE', type: 'DIGITAL' },
         include: { category: true },
-        take: 4,
+        orderBy: { createdAt: 'desc' },
+        take: 8,
       }),
       prisma.product.findMany({
         where: { status: 'ACTIVE', type: 'PHYSICAL' },
         include: { category: true },
-        take: 4,
+        orderBy: { createdAt: 'desc' },
+        take: 8,
       }),
     ]);
 
@@ -41,6 +44,15 @@ export default async function HomePage() {
     featuredProducts = feat;
     digitalProducts = digi;
     physicalProducts = phys;
+
+    if (featuredProducts.length === 0) {
+      featuredProducts = await prisma.product.findMany({
+        where: { status: 'ACTIVE' },
+        include: { category: true },
+        orderBy: { createdAt: 'desc' },
+        take: 4,
+      });
+    }
   } catch (error) {
     console.warn('Prisma query failed in runtime, attempting Neon HTTP API fallback...', error);
     try {
@@ -59,57 +71,9 @@ export default async function HomePage() {
     }
   }
 
-  // If still empty (e.g. database not seeded), provide fallback showcase items
+  // Never show hardcoded mock products; if featured is empty, merge real digital/physical active products
   if (featuredProducts.length === 0) {
-    // Graceful fallback for initial zero-DB rendering
-    featuredProducts = [
-      {
-        id: 'mock-1',
-        name: 'Aplikasi Kasir POS Pro (Windows & Android)',
-        slug: 'aplikasi-kasir-pos-pro',
-        type: 'DIGITAL',
-        basePrice: 349000,
-        discountPrice: 249000,
-        featuredImage: 'https://images.unsplash.com/photo-1556742049-0a67c5574f73?w=800&auto=format&fit=crop&q=80',
-        shortDescription: 'Software kasir POS multifungsi dengan laporan otomatis & cetak struk.',
-        category: { name: 'Aplikasi' },
-      },
-      {
-        id: 'mock-2',
-        name: 'Ebook: Mastering Full-Stack Next.js 14 & Prisma',
-        slug: 'ebook-mastering-fullstack-nextjs',
-        type: 'DIGITAL',
-        basePrice: 150000,
-        discountPrice: 99000,
-        featuredImage: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&auto=format&fit=crop&q=80',
-        shortDescription: 'Panduan lengkap membangun aplikasi enterprise dari nol sampai production.',
-        category: { name: 'Ebook' },
-      },
-      {
-        id: 'mock-3',
-        name: 'Kaos Developer "git commit && push"',
-        slug: 'kaos-developer-commit-push',
-        type: 'PHYSICAL',
-        basePrice: 135000,
-        discountPrice: null,
-        featuredImage: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&auto=format&fit=crop&q=80',
-        shortDescription: 'Cotton Combed 30s reaktif super nyaman dan adem untuk coding.',
-        category: { name: 'Merchandise' },
-      },
-      {
-        id: 'mock-4',
-        name: 'Ultimate Notion Freelance OS',
-        slug: 'ultimate-notion-freelance-os',
-        type: 'DIGITAL',
-        basePrice: 120000,
-        discountPrice: 79000,
-        featuredImage: 'https://images.unsplash.com/photo-1507925921958-8a62f3d1a50d?w=800&auto=format&fit=crop&q=80',
-        shortDescription: 'Template Notion terlengkap untuk manajemen klien dan proyek.',
-        category: { name: 'Template' },
-      },
-    ];
-    digitalProducts = featuredProducts.filter((p) => p.type === 'DIGITAL');
-    physicalProducts = featuredProducts.filter((p) => p.type === 'PHYSICAL');
+    featuredProducts = [...digitalProducts, ...physicalProducts].slice(0, 4);
   }
 
   return (
@@ -237,88 +201,94 @@ export default async function HomePage() {
       </section>
 
       {/* Featured Products Showcase */}
-      <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between mb-4 sm:mb-6">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-emerald-600">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Paling Populer</span>
-            </div>
-            <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">
-              Produk Unggulan
-            </h2>
-          </div>
-          <Link href="/produk" className="text-xs font-bold text-slate-600 hover:text-emerald-600 dark:text-slate-400">
-            Semua →
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
-          {featuredProducts.map((p: any) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
-      </section>
-
-      {/* Digital Products Section */}
-      <section className="bg-slate-100/70 dark:bg-slate-900/40 py-10 sm:py-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {featuredProducts.length > 0 && (
+        <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between mb-4 sm:mb-6">
             <div>
-              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                Unduh Seketika
+              <div className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-emerald-600">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Paling Populer</span>
+              </div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">
+                Produk Unggulan
+              </h2>
+            </div>
+            <Link href="/produk" className="text-xs font-bold text-slate-600 hover:text-emerald-600 dark:text-slate-400">
+              Semua →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+            {featuredProducts.map((p: any) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Digital Products Section */}
+      {digitalProducts.length > 0 && (
+        <section className="bg-slate-100/70 dark:bg-slate-900/40 py-10 sm:py-12">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex items-end justify-between mb-4 sm:mb-6">
+              <div>
+                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                  Unduh Seketika
+                </span>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">
+                  Katalog Produk Digital
+                </h2>
+                <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
+                  Aplikasi, source code, lisensi, dan materi pembelajaran siap pakai
+                </p>
+              </div>
+              <Link
+                href="/produk?type=DIGITAL"
+                className="text-xs font-bold text-indigo-600 hover:underline shrink-0"
+              >
+                Lihat Semua →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+              {digitalProducts.map((p: any) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Physical Merchandise Section */}
+      {physicalProducts.length > 0 && (
+        <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex items-end justify-between mb-4 sm:mb-6">
+            <div>
+              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                Dikirim ke Rumah
               </span>
               <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">
-                Katalog Produk Digital
+                Merchandise &amp; Barang Fisik
               </h2>
               <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
-                Aplikasi, source code, lisensi, dan materi pembelajaran siap pakai
+                Apparel distro developer dan perlengkapan meja kerja berkualitas
               </p>
             </div>
             <Link
-              href="/produk?type=DIGITAL"
-              className="text-xs font-bold text-indigo-600 hover:underline shrink-0"
+              href="/produk?type=PHYSICAL"
+              className="text-xs font-bold text-amber-600 hover:underline shrink-0"
             >
               Lihat Semua →
             </Link>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
-            {digitalProducts.map((p: any) => (
+            {physicalProducts.map((p: any) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* Physical Merchandise Section */}
-      <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between mb-4 sm:mb-6">
-          <div>
-            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-              Dikirim ke Rumah
-            </span>
-            <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">
-              Merchandise &amp; Barang Fisik
-            </h2>
-            <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
-              Apparel distro developer dan perlengkapan meja kerja berkualitas
-            </p>
-          </div>
-          <Link
-            href="/produk?type=PHYSICAL"
-            className="text-xs font-bold text-amber-600 hover:underline shrink-0"
-          >
-            Lihat Semua →
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
-          {physicalProducts.map((p: any) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Trust & Guarantee Banner */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-8">

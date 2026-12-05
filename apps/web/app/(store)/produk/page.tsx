@@ -13,6 +13,8 @@ interface SearchParamsProps {
   };
 }
 
+export const dynamic = 'force-dynamic';
+
 export default async function ProductsCatalogPage({ searchParams }: SearchParamsProps) {
   const { q, cat, type, sort } = searchParams;
 
