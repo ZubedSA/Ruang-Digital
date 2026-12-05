@@ -24,8 +24,8 @@ export function Footer() {
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white">Pembayaran Aman</h4>
-                <p className="text-[11px] text-slate-500">Verifikasi otomatis via Midtrans</p>
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white">Pembayaran Mudah</h4>
+                <p className="text-[11px] text-slate-500">Transfer DANA &amp; Scan QRIS</p>
               </div>
             </div>
 
@@ -86,8 +86,8 @@ export function Footer() {
               Bantuan & Layanan
             </h4>
             <ul className="space-y-2 text-xs text-slate-500">
-              <li><Link href="/dashboard" className="hover:text-emerald-600">Dashboard Customer</Link></li>
-              <li><Link href="/dashboard/products" className="hover:text-emerald-600">Pusat Unduhan</Link></li>
+              <li><Link href="/cek-pesanan" className="hover:text-emerald-600">Cek Status Pesanan</Link></li>
+              <li><Link href="/cek-pesanan" className="hover:text-emerald-600">Unduh Produk Digital</Link></li>
               <li><Link href="/cart" className="hover:text-emerald-600">Keranjang Belanja</Link></li>
               <li><span className="text-slate-400">support@ruangdigital.com</span></li>
             </ul>
@@ -98,10 +98,10 @@ export function Footer() {
               Keamanan & Pembayaran
             </h4>
             <p className="text-xs text-slate-500 leading-relaxed mb-3">
-              Didukung oleh Midtrans dengan enkripsi standar industri. Mendukung QRIS, GoPay, OVO, Virtual Account BCA, Mandiri, BNI, dan kartu debit/kredit.
+              Pembayaran manual langsung via DANA (081717594886) dan QRIS (ZUBED SA, Konter) dengan konfirmasi cepat melalui WhatsApp Admin.
             </p>
             <div className="text-[11px] font-medium text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 p-2 rounded-lg border border-emerald-100 dark:border-emerald-800/40">
-              ✓ Server-Verified & Idempotent Transactions
+              ✓ DANA &amp; QRIS Resmi • Kirim Produk via Email &amp; WA
             </div>
           </div>
         </div>

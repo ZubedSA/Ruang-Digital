@@ -46,7 +46,7 @@ export default async function AdminPaymentsPage() {
           Buku Besar Pembayaran
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Rekonsiliasi transaksi pembayaran Midtrans & audit status gateway secara real-time.
+          Rekonsiliasi transaksi pembayaran manual DANA &amp; QRIS serta verifikasi pesanan.
         </p>
       </div>
 
@@ -67,7 +67,7 @@ export default async function AdminPaymentsPage() {
             <Clock className="h-4 w-4 text-amber-500 dark:text-amber-400" />
           </div>
           <p className="text-xl md:text-2xl font-black text-slate-900 dark:text-white">{pendingPayments.length}</p>
-          <p className="text-[10px] md:text-[11px] text-amber-600 dark:text-amber-400">Menunggu penyelesaian di Midtrans</p>
+          <p className="text-[10px] md:text-[11px] text-amber-600 dark:text-amber-400">Menunggu verifikasi transfer DANA / QRIS</p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm space-y-2 dark:border-slate-800 dark:bg-slate-900">

@@ -1,19 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth';
 import { createOrderFromCheckout } from '@/lib/cart';
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getCurrentUser();
-    if (!user) {
+    const payload = await req.json();
+
+    if (!payload.customerName?.trim() || !payload.customerEmail?.trim() || !payload.customerPhone?.trim()) {
       return NextResponse.json(
-        { error: 'Silakan masuk ke akun Anda untuk menyelesaikan checkout.' },
-        { status: 401 }
+        { error: 'Nama lengkap, email, dan nomor WhatsApp wajib diisi untuk pengiriman produk.' },
+        { status: 400 }
       );
     }
 
-    const payload = await req.json();
-    const result = await createOrderFromCheckout(user.id, payload);
+    const result = await createOrderFromCheckout(payload);
 
     return NextResponse.json({
       success: true,

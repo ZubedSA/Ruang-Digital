@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShoppingCart, Download, Package, Heart } from 'lucide-react';
+import { ShoppingCart, Download, Package, Heart, Check } from 'lucide-react';
 import { formatRupiah } from '@ruang-digital/utils';
 import { useCart } from './CartContext';
 
@@ -18,13 +18,26 @@ export interface ProductCardData {
   shortDescription?: string | null;
 }
 
+const WISHLIST_STORAGE_KEY = 'rd_wishlist';
+
 export function ProductCard({ product }: { product: ProductCardData }) {
   const { addItem } = useCart();
   const [isWishlisted, setIsWishlisted] = useState(false);
-  const [wishlistLoading, setWishlistLoading] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
 
   const effectivePrice = product.discountPrice ?? product.basePrice;
-  const hasDiscount = product.discountPrice && product.discountPrice < product.basePrice;
+  const hasDiscount = Boolean(product.discountPrice && product.discountPrice < product.basePrice);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(WISHLIST_STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) {
+        setIsWishlisted(saved.includes(product.id));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [product.id]);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -38,28 +51,22 @@ export function ProductCard({ product }: { product: ProductCardData }) {
       type: product.type,
       quantity: 1,
     });
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1200);
   };
 
-  const handleWishlistToggle = async (e: React.MouseEvent) => {
+  const handleWishlistToggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setWishlistLoading(true);
     try {
-      const res = await fetch('/api/user/wishlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId: product.id }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setIsWishlisted(data.isWishlisted);
-      } else if (res.status === 401) {
-        window.location.href = `/login?callbackUrl=/produk/${product.slug}`;
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setWishlistLoading(false);
+      const saved: string[] = JSON.parse(localStorage.getItem(WISHLIST_STORAGE_KEY) || '[]');
+      const next = saved.includes(product.id)
+        ? saved.filter((id) => id !== product.id)
+        : [...saved, product.id];
+      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(next));
+      setIsWishlisted(!isWishlisted);
+    } catch {
+      setIsWishlisted(!isWishlisted);
     }
   };
 
@@ -75,89 +82,99 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   );
 
   return (
-    <div className="group relative flex flex-col rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+    <div className="group relative flex flex-col rounded-2xl border border-slate-200/75 bg-white shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500/40 hover:shadow-[0_12px_28px_-8px_rgba(15,23,42,0.12)] dark:border-slate-800/80 dark:bg-slate-900/90 dark:shadow-none overflow-hidden">
       {/* Product Image & Badges */}
-      <Link href={`/produk/${product.slug}`} className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+      <Link
+        href={`/produk/${product.slug}`}
+        className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800"
+      >
         <img
           src={imgSrc}
           alt={product.name}
           onError={() => setImgSrc(defaultPlaceholder)}
-          className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+          className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
         />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/25 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+
         {/* Type Badge */}
-        <div className="absolute top-3 left-3 flex gap-1.5">
+        <div className="absolute top-2.5 left-2.5 flex gap-1">
           {product.type === 'DIGITAL' ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600/90 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm shadow-sm">
-              <Download className="h-3 w-3" /> Digital
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-900/75 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md">
+              <Download className="h-2.5 w-2.5 text-emerald-400" /> Digital
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-600/90 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm shadow-sm">
-              <Package className="h-3 w-3" /> Fisik
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-600/85 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md">
+              <Package className="h-2.5 w-2.5" /> Fisik
             </span>
           )}
         </div>
 
         {hasDiscount && (
-          <div className="absolute top-3 right-3 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">
-            Hemat {Math.round(((product.basePrice - product.discountPrice!) / product.basePrice) * 100)}%
+          <div className="absolute top-2.5 right-2.5 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
+            -{Math.round(((product.basePrice - product.discountPrice!) / product.basePrice) * 100)}%
           </div>
         )}
 
         {/* Wishlist Button Overlay */}
         <button
+          type="button"
           onClick={handleWishlistToggle}
-          disabled={wishlistLoading}
-          className={`absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md shadow-sm transition-all active:scale-90 ${
+          className={`absolute bottom-2.5 right-2.5 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full backdrop-blur-md shadow-sm transition-all active:scale-90 ${
             isWishlisted
               ? 'bg-rose-500 text-white'
               : 'bg-white/85 text-slate-700 hover:bg-white hover:text-rose-500 dark:bg-slate-900/85 dark:text-slate-300'
           }`}
-          title={isWishlisted ? 'Hapus dari Wishlist' : 'Simpan ke Wishlist'}
+          title={isWishlisted ? 'Hapus dari Favorit' : 'Simpan ke Favorit'}
         >
-          <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-current text-white' : ''}`} />
+          <Heart className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${isWishlisted ? 'fill-current text-white' : ''}`} />
         </button>
       </Link>
 
       {/* Content */}
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
         {product.category && (
-          <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
             {product.category.name}
           </span>
         )}
 
         <Link href={`/produk/${product.slug}`} className="mt-1">
-          <h3 className="line-clamp-2 text-sm font-bold text-slate-900 transition-colors group-hover:text-emerald-600 dark:text-white">
+          <h3 className="line-clamp-2 text-xs sm:text-sm font-bold leading-snug text-slate-900 transition-colors group-hover:text-emerald-600 dark:text-white">
             {product.name}
           </h3>
         </Link>
 
         {product.shortDescription && (
-          <p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 hidden sm:line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             {product.shortDescription}
           </p>
         )}
 
         {/* Pricing & Cart Action */}
-        <div className="mt-auto pt-4 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80">
-          <div className="flex flex-col">
-            <span className="text-base font-extrabold text-slate-900 dark:text-white">
-              {formatRupiah(effectivePrice)}
-            </span>
+        <div className="mt-auto pt-3 flex items-end justify-between gap-2 border-t border-slate-100/80 dark:border-slate-800/80">
+          <div className="flex flex-col min-w-0">
             {hasDiscount && (
-              <span className="text-xs text-slate-400 line-through">
+              <span className="text-[10px] sm:text-xs text-slate-400 line-through leading-tight">
                 {formatRupiah(product.basePrice)}
               </span>
             )}
+            <span className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+              {formatRupiah(effectivePrice)}
+            </span>
           </div>
 
           <button
+            type="button"
             onClick={handleQuickAdd}
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition-all hover:bg-emerald-600 hover:text-white active:scale-95 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-emerald-600"
+            className={`flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl transition-all active:scale-90 ${
+              justAdded
+                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
+                : 'bg-slate-100 text-slate-700 hover:bg-emerald-600 hover:text-white dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-emerald-600'
+            }`}
             title="Tambah ke Keranjang"
           >
-            <ShoppingCart className="h-4 w-4" />
+            {justAdded ? <Check className="h-4 w-4" /> : <ShoppingCart className="h-4 w-4" />}
           </button>
         </div>
       </div>

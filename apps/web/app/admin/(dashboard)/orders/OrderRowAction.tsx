@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Truck, X } from 'lucide-react';
+import { Truck, X, CheckCircle2 } from 'lucide-react';
 
 export function OrderRowAction({
   orderId,
@@ -51,8 +51,45 @@ export function OrderRowAction({
     }
   };
 
+  const handleQuickConfirmPaid = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/admin/orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId,
+          status: hasPhysical ? 'PROCESSING' : 'COMPLETED',
+        }),
+      });
+
+      if (res.ok) {
+        router.refresh();
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Gagal mengonfirmasi pembayaran.');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Terjadi kesalahan koneksi.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div>
+    <div className="flex items-center justify-end gap-2">
+      {currentStatus === 'PENDING' && (
+        <button
+          onClick={handleQuickConfirmPaid}
+          disabled={loading}
+          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+          title="Konfirmasi pembayaran DANA/QRIS & kirim produk ke pembeli"
+        >
+          <CheckCircle2 className="h-3.5 w-3.5" />
+          <span>{loading ? '...' : 'Konfirmasi Lunas'}</span>
+        </button>
+      )}
       <button
         onClick={() => setOpenModal(true)}
         className="rounded-lg bg-slate-100 px-3 py-1.5 font-semibold text-slate-700 transition-colors hover:bg-slate-200 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"

@@ -26,6 +26,16 @@ export interface CartCalculation {
   couponCode?: string | null;
 }
 
+export interface ShippingAddressSnapshot {
+  recipientName: string;
+  phone: string;
+  street: string;
+  subdistrict?: string | null;
+  city: string;
+  province: string;
+  postalCode: string;
+}
+
 export interface CheckoutPayload {
   items: {
     productId: string;
@@ -33,16 +43,18 @@ export interface CheckoutPayload {
     quantity: number;
   }[];
   shippingAddressId?: string | null;
+  shippingAddress?: ShippingAddressSnapshot | null;
   couponCode?: string | null;
   customerNotes?: string | null;
   customerName: string;
   customerEmail: string;
-  customerPhone?: string | null;
+  customerPhone: string;
 }
 
 export interface CheckoutResult {
   orderId: string;
   orderNumber: string;
+  accessToken: string;
   totalAmount: number;
   snapToken?: string;
   redirectUrl?: string;

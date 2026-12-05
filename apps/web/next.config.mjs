@@ -9,8 +9,8 @@ const nextConfig = {
     '@ruang-digital/utils',
   ],
   poweredByHeader: false,
-  serverExternalPackages: ['@prisma/client', '.prisma/client'],
   experimental: {
+    serverComponentsExternalPackages: ['@prisma/client', '.prisma/client'],
     optimizePackageImports: ['lucide-react', '@ruang-digital/ui'],
   },
   compiler: {

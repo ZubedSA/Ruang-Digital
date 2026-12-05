@@ -13,7 +13,17 @@
 body {
   color: rgb(var(--foreground-rgb));
   min-height: 100vh;
+  font-family: var(--font-sans), 'Open Sans', sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Custom scrollbars - Light */

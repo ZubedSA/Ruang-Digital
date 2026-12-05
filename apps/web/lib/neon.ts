@@ -316,7 +316,7 @@ export async function getAdminDashboardStats() {
     const physicalCountRow = await neonQuery<{ count: number }>(`SELECT count(*)::int as count FROM "Product" WHERE type = 'PHYSICAL'`);
     const lowStock = await neonQuery(`SELECT * FROM "Product" WHERE type = 'PHYSICAL' AND stock <= 10 LIMIT 5`);
     const recentOrders = await neonQuery(`
-      SELECT o.*, json_build_object('id', u.id, 'name', u.name, 'email', u.email) as user,
+      SELECT o.*, json_build_object('id', u.id, 'name', COALESCE(NULLIF(o."customerName", ''), u.name), 'email', COALESCE(NULLIF(o."customerEmail", ''), u.email)) as user,
       COALESCE((SELECT json_agg(row_to_json(oi)) FROM "OrderItem" oi WHERE oi."orderId" = o.id), '[]'::json) as items
       FROM "Order" o
       LEFT JOIN "User" u ON o."userId" = u.id
@@ -354,8 +354,8 @@ export async function getAdminShipmentsList() {
       json_build_object(
         'id', o.id,
         'orderNumber', o."orderNumber",
-        'user', json_build_object('id', u.id, 'name', u.name, 'email', u.email, 'phone', u.phone),
-        'shippingAddress', row_to_json(a),
+        'user', json_build_object('id', u.id, 'name', COALESCE(NULLIF(o."customerName", ''), u.name), 'email', COALESCE(NULLIF(o."customerEmail", ''), u.email), 'phone', COALESCE(NULLIF(o."customerPhone", ''), u.phone)),
+        'shippingAddress', COALESCE(o."shippingAddressJson", row_to_json(a)),
         'items', COALESCE((SELECT json_agg(row_to_json(oi)) FROM "OrderItem" oi WHERE oi."orderId" = o.id AND oi."productType" = 'PHYSICAL'), '[]'::json)
       ) as order
     FROM "Shipment" s
@@ -374,7 +374,7 @@ export async function getAdminPaymentsList() {
       json_build_object(
         'id', o.id,
         'orderNumber', o."orderNumber",
-        'user', json_build_object('id', u.id, 'name', u.name, 'email', u.email)
+        'user', json_build_object('id', u.id, 'name', COALESCE(NULLIF(o."customerName", ''), u.name), 'email', COALESCE(NULLIF(o."customerEmail", ''), u.email))
       ) as order
     FROM "Payment" p
     LEFT JOIN "Order" o ON p."orderId" = o.id

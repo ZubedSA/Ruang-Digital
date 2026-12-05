@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifySignedDownloadToken } from '@ruang-digital/utils';
 import { prisma } from '@/lib/db';
 import { gasBridge } from '@/lib/gas';
-import { getCurrentUser } from '@/lib/auth';
 
 const AUTH_SECRET = process.env.AUTH_SECRET || 'ruang-digital-super-secret-auth-key-change-in-prod';
 
@@ -25,16 +24,7 @@ export async function GET(
       );
     }
 
-    // 2. Verify logged-in session user matches token owner
-    const currentUser = await getCurrentUser();
-    if (!currentUser || currentUser.id !== tokenData.userId) {
-      return NextResponse.json(
-        { error: 'Akses ditolak: Anda harus masuk ke akun yang memiliki pesanan ini.' },
-        { status: 401 }
-      );
-    }
-
-    // 3. Verify Order & Payment Status in Database
+    // 2. Verify Order & Payment Status in Database
     const order = await prisma.order.findUnique({
       where: { id: tokenData.orderId },
       include: {
@@ -42,24 +32,30 @@ export async function GET(
       },
     });
 
-    if (!order || order.userId !== currentUser.id) {
-      return NextResponse.json({ error: 'Pesanan tidak ditemukan atau bukan milik Anda.' }, { status: 404 });
+    if (!order) {
+      return NextResponse.json({ error: 'Pesanan tidak ditemukan.' }, { status: 404 });
     }
 
-    if (order.status !== 'PAID' && order.status !== 'COMPLETED') {
+    const paidStatuses = ['PAID', 'COMPLETED', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
+    if (!paidStatuses.includes(order.status)) {
       return NextResponse.json(
         { error: 'Pesanan belum dibayar lunas. Akses file digital belum diizinkan.' },
         { status: 403 }
       );
     }
 
-    // 4. Verify File is Active
+    // 3. Verify File is Active & belongs to an item in this order
     const file = await prisma.productFile.findUnique({
       where: { id: tokenData.fileId },
     });
 
     if (!file || !file.isActive) {
       return NextResponse.json({ error: 'File tidak ditemukan atau sedang dinonaktifkan.' }, { status: 404 });
+    }
+
+    const belongsToOrder = order.items.some((item) => item.productId === file.productId);
+    if (!belongsToOrder) {
+      return NextResponse.json({ error: 'File tidak termasuk dalam pesanan ini.' }, { status: 403 });
     }
 
     // 5. Fetch file payload securely from Google Apps Script bridge
@@ -77,7 +73,7 @@ export async function GET(
 
     await prisma.download.create({
       data: {
-        userId: currentUser.id,
+        userId: order.userId || null,
         productId: file.productId,
         orderId: tokenData.orderId,
         fileId: tokenData.fileId,

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { neonQuery } from '@/lib/neon';
+import { paymentService } from '@/lib/payment';
+import { OrderStatus } from '@ruang-digital/types';
+
+const PAID_STATUSES: OrderStatus[] = ['PAID', 'COMPLETED', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
 
 export async function PATCH(req: NextRequest) {
   try {
@@ -9,14 +13,27 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'orderId dan status wajib diisi.' }, { status: 400 });
     }
 
-    // Update order status
-    const orderRows = await neonQuery<any>(
-      `UPDATE "Order" SET status = $1, "updatedAt" = NOW() WHERE id = $2 RETURNING *`,
-      [status, orderId]
-    );
+    let updatedOrder: any = null;
+    let fulfillmentInfo: { emailSent?: boolean; whatsappSent?: boolean } = {};
 
-    if (!orderRows || orderRows.length === 0) {
-      return NextResponse.json({ error: 'Order tidak ditemukan.' }, { status: 404 });
+    if (PAID_STATUSES.includes(status as OrderStatus)) {
+      const result = await paymentService.confirmManualPayment(orderId, status as OrderStatus);
+      fulfillmentInfo = {
+        emailSent: result.emailSent,
+        whatsappSent: result.whatsappSent,
+      };
+      const rows = await neonQuery<any>('SELECT * FROM "Order" WHERE id = $1 LIMIT 1', [orderId]);
+      updatedOrder = rows[0] || { id: orderId, status: result.orderStatus };
+    } else {
+      const orderRows = await neonQuery<any>(
+        `UPDATE "Order" SET status = $1, "updatedAt" = NOW() WHERE id = $2 RETURNING *`,
+        [status, orderId]
+      );
+
+      if (!orderRows || orderRows.length === 0) {
+        return NextResponse.json({ error: 'Order tidak ditemukan.' }, { status: 404 });
+      }
+      updatedOrder = orderRows[0];
     }
 
     // Update shipment if provided
@@ -54,7 +71,7 @@ export async function PATCH(req: NextRequest) {
       [auditId, orderId, JSON.stringify({ status, trackingNumber })]
     );
 
-    return NextResponse.json({ success: true, order: orderRows[0] });
+    return NextResponse.json({ success: true, order: updatedOrder, ...fulfillmentInfo });
   } catch (error: any) {
     console.error('Order status update error:', error);
     return NextResponse.json(

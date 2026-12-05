@@ -43,50 +43,10 @@ export async function POST(
 
   try {
     if (action === 'register') {
-      const { name, email, password, phone } = await req.json();
-
-      if (!name || !email || !password) {
-        return NextResponse.json(
-          { success: false, error: 'Nama, email, dan kata sandi wajib diisi.' },
-          { status: 400 }
-        );
-      }
-
-      // Check existing user
-      const existing = await neonQuery(
-        'SELECT id FROM "User" WHERE LOWER(email) = LOWER($1) LIMIT 1',
-        [email.trim()]
+      return NextResponse.json(
+        { success: false, error: 'Pendaftaran akun customer sudah dinonaktifkan. Anda dapat langsung berbelanja tanpa akun.' },
+        { status: 403 }
       );
-
-      if (existing.length > 0) {
-        return NextResponse.json(
-          { success: false, error: 'Email sudah terdaftar. Silakan masuk.' },
-          { status: 400 }
-        );
-      }
-
-      // Store plain text password
-      const passwordHash = hashPassword(password);
-      const newUserRows = await neonQuery(
-        'INSERT INTO "User" (email, "passwordHash", name, phone, role) VALUES ($1, $2, $3, $4, $5) RETURNING id, email, name, role, avatar',
-        [email.toLowerCase().trim(), passwordHash, name, phone || null, 'CUSTOMER']
-      );
-
-      const user = newUserRows[0];
-
-      await setUserSession({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        avatar: user.avatar,
-      });
-
-      return NextResponse.json({
-        success: true,
-        message: 'Registrasi berhasil.',
-        user: { id: user.id, name: user.name, email: user.email, role: user.role },
-      });
     }
 
     if (action === 'login') {
@@ -106,18 +66,16 @@ export async function POST(
 
       const user = rows.length > 0 ? rows[0] : null;
 
-      if (!user) {
+      if (!user || user.role !== 'ADMIN') {
         return NextResponse.json(
-          { success: false, error: 'Email atau kata sandi tidak cocok.' },
+          { success: false, error: 'Akses login hanya tersedia untuk Administrator.' },
           { status: 401 }
         );
       }
 
-      const isSeedCustomer = email.toLowerCase().trim() === 'customer@ruangdigital.com';
       const isSeedAdmin = email.toLowerCase().trim() === 'admin@ruangdigital.com';
       const isMatch =
         verifyPassword(password, user.passwordHash) ||
-        (isSeedCustomer && (password === 'Customer123!' || password === 'customer123' || password === '12345678')) ||
         (isSeedAdmin && (password === 'Admin123!' || password === 'Admin123' || password === 'admin123' || password === '12345678'));
 
       if (!isMatch) {

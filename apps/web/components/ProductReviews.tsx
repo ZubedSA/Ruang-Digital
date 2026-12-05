@@ -8,10 +8,11 @@ interface Review {
   id: string;
   rating: number;
   comment: string | null;
+  reviewerName?: string | null;
   createdAt: string | Date;
-  user: {
+  user?: {
     name: string;
-  };
+  } | null;
 }
 
 interface ProductReviewsProps {
@@ -27,6 +28,8 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
   // Form states
   const [rating, setRating] = useState(5);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
+  const [orderNumber, setOrderNumber] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [comment, setComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -62,7 +65,7 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
       const res = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId, rating, comment }),
+        body: JSON.stringify({ productId, rating, comment, orderNumber, customerEmail }),
       });
 
       const data = await res.json();
@@ -164,6 +167,35 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Nomor Pesanan *
+              </label>
+              <input
+                type="text"
+                required
+                value={orderNumber}
+                onChange={(e) => setOrderNumber(e.target.value)}
+                placeholder="RD-20261205-1234"
+                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-mono text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Email Pembelian *
+              </label>
+              <input
+                type="email"
+                required
+                value={customerEmail}
+                onChange={(e) => setCustomerEmail(e.target.value)}
+                placeholder="budi@example.com"
+                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+              />
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Ulasan Pengalaman Anda
@@ -180,7 +212,7 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
 
           <div className="flex items-center justify-between pt-1">
             <p className="text-[11px] text-slate-400">
-              * Khusus akun pembeli terverifikasi yang telah menyelesaikan pembayaran.
+              * Khusus pembeli terverifikasi (menggunakan nomor pesanan &amp; email yang sudah lunas).
             </p>
             <button
               type="submit"
@@ -221,11 +253,11 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 font-bold text-xs">
-                    {rev.user?.name?.charAt(0).toUpperCase() || 'U'}
+                    {(rev.reviewerName || rev.user?.name || 'P').charAt(0).toUpperCase()}
                   </div>
                   <div>
                     <p className="text-xs font-bold text-slate-900 dark:text-white">
-                      {rev.user?.name}
+                      {rev.reviewerName || rev.user?.name || 'Pembeli Terverifikasi'}
                     </p>
                     <p className="text-[10px] text-slate-400">Pembeli Terverifikasi</p>
                   </div>

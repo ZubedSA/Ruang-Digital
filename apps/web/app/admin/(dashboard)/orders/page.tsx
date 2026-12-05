@@ -71,8 +71,11 @@ export default async function AdminOrdersPage() {
                       </td>
 
                       <td className="p-4">
-                        <div className="font-bold text-slate-900 dark:text-white">{ord.user?.name}</div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">{ord.user?.email}</div>
+                        <div className="font-bold text-slate-900 dark:text-white">{ord.customerName || ord.user?.name || 'Tamu'}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">{ord.customerEmail || ord.user?.email}</div>
+                        {(ord.customerPhone || ord.user?.phone) && (
+                          <div className="text-[10px] text-emerald-600 dark:text-emerald-400">{ord.customerPhone || ord.user?.phone}</div>
+                        )}
                       </td>
 
                       <td className="p-4">

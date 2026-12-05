@@ -19,38 +19,16 @@ import {
   Check,
 } from 'lucide-react';
 
-interface SavedAddress {
-  id: string;
-  label: string;
-  recipientName: string;
-  phone: string;
-  street: string;
-  subdistrict: string | null;
-  city: string;
-  province: string;
-  postalCode: string;
-  isDefault: boolean;
-}
-
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, clearCart } = useCart();
 
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [loadingUser, setLoadingUser] = useState(true);
-
-  // Customer basics
+  // Customer basics (Guest Checkout - no account needed)
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
 
-  // Address selection state
-  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
-  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
-  const [useNewAddress, setUseNewAddress] = useState(false);
-
-  // New address form fields
-  const [newLabel, setNewLabel] = useState('Rumah');
+  // Shipping address form fields (for physical products)
   const [newRecipientName, setNewRecipientName] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [street, setStreet] = useState('');
@@ -70,37 +48,7 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Load user session and addresses
-  useEffect(() => {
-    async function checkAuthAndAddresses() {
-      try {
-        const res = await fetch('/api/auth/me');
-        const data = await res.json();
-        if (data.user) {
-          setCurrentUser(data.user);
-          setName(data.user.name || '');
-          setEmail(data.user.email || '');
-
-          // Fetch saved addresses
-          const addrRes = await fetch('/api/user/addresses');
-          const addrData = await addrRes.json();
-          if (addrRes.ok && addrData.success && addrData.data.length > 0) {
-            setSavedAddresses(addrData.data);
-            const defaultAddr = addrData.data.find((a: SavedAddress) => a.isDefault) || addrData.data[0];
-            setSelectedAddressId(defaultAddr.id);
-            setUseNewAddress(false);
-          } else {
-            setUseNewAddress(true);
-          }
-        }
-      } catch (err) {
-        console.error('Failed to get user session', err);
-      } finally {
-        setLoadingUser(false);
-      }
-    }
-    checkAuthAndAddresses();
-  }, []);
+  // Pre-fill calculation on mount
 
   // Recalculate cart whenever items or applied coupon changes
   const runCalculation = async (couponCodeToUse?: string | null) => {
@@ -176,52 +124,15 @@ export default function CheckoutPage() {
     e.preventDefault();
     setErrorMessage('');
 
-    if (!currentUser) {
-      router.push(`/login?callbackUrl=/checkout`);
+    if (!name.trim() || !email.trim() || !phone.trim()) {
+      setErrorMessage('Mohon lengkapi nama, alamat email, dan nomor WhatsApp Anda.');
       return;
     }
 
-    if (!name || !email) {
-      setErrorMessage('Mohon lengkapi nama dan alamat email Anda.');
-      return;
-    }
-
-    let finalAddressId = selectedAddressId;
-
-    // If order has physical products and user is inputting a new address
     if (hasPhysical) {
-      if (useNewAddress || !finalAddressId) {
-        if (!street || !city || !province || !postalCode) {
-          setErrorMessage('Mohon lengkapi seluruh kolom alamat pengiriman fisik.');
-          return;
-        }
-
-        // Save address to user's address book
-        try {
-          const addrRes = await fetch('/api/user/addresses', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              label: newLabel || 'Rumah',
-              recipientName: newRecipientName || name,
-              phone: newPhone || phone,
-              street,
-              subdistrict,
-              city,
-              province,
-              postalCode,
-              isDefault: savedAddresses.length === 0,
-            }),
-          });
-          const addrData = await addrRes.json();
-          if (!addrRes.ok) {
-            throw new Error(addrData.error || 'Gagal menyimpan alamat pengiriman.');
-          }
-          finalAddressId = addrData.data.id;
-        } catch (addrErr: any) {
-          setErrorMessage(addrErr.message);
-          return;
-        }
+      if (!street.trim() || !city.trim() || !province.trim() || !postalCode.trim()) {
+        setErrorMessage('Mohon lengkapi seluruh kolom alamat pengiriman fisik.');
+        return;
       }
     }
 
@@ -241,7 +152,17 @@ export default function CheckoutPage() {
             variantId: it.variantId,
             quantity: it.quantity,
           })),
-          shippingAddressId: hasPhysical ? finalAddressId : null,
+          shippingAddress: hasPhysical
+            ? {
+                recipientName: newRecipientName.trim() || name.trim(),
+                phone: newPhone.trim() || phone.trim(),
+                street: street.trim(),
+                subdistrict: subdistrict.trim() || null,
+                city: city.trim(),
+                province: province.trim(),
+                postalCode: postalCode.trim(),
+              }
+            : null,
         }),
       });
 
@@ -251,7 +172,9 @@ export default function CheckoutPage() {
       }
 
       clearCart();
-      router.push(`/order/${data.result.orderNumber}?token=${data.result.snapToken || ''}`);
+      router.push(
+        `/order/${data.result.orderNumber}?access=${encodeURIComponent(data.result.accessToken)}`
+      );
     } catch (err: any) {
       setErrorMessage(err.message || 'Terjadi kesalahan pemrosesan pesanan.');
     } finally {
@@ -302,15 +225,9 @@ export default function CheckoutPage() {
               <span>1. Data Pemesan</span>
             </h3>
 
-            {!currentUser && !loadingUser && (
-              <div className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800 border border-amber-200">
-                Anda belum masuk.{' '}
-                <a href="/login?callbackUrl=/checkout" className="font-bold underline">
-                  Masuk ke akun Anda
-                </a>{' '}
-                agar pesanan otomatis tercatat di dashboard.
-              </div>
-            )}
+            <div className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-900/50">
+              Checkout langsung tanpa perlu daftar akun! Link download produk digital &amp; status pesanan akan dikirim otomatis ke <strong>Email</strong> dan <strong>WhatsApp</strong> Anda.
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -343,10 +260,11 @@ export default function CheckoutPage() {
 
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                  Nomor WhatsApp / HP
+                  Nomor WhatsApp (Pengiriman Link &amp; Notifikasi) *
                 </label>
                 <input
                   type="tel"
+                  required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
@@ -364,120 +282,73 @@ export default function CheckoutPage() {
                 <span>2. Alamat Pengiriman (Produk Fisik)</span>
               </h3>
 
-              {/* Saved Addresses Selector */}
-              {savedAddresses.length > 0 && (
-                <div className="space-y-3">
-                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    Pilih dari Buku Alamat Tersimpan:
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {savedAddresses.map((addr) => {
-                      const isSelected = !useNewAddress && selectedAddressId === addr.id;
-                      return (
-                        <div
-                          key={addr.id}
-                          onClick={() => {
-                            setSelectedAddressId(addr.id);
-                            setUseNewAddress(false);
-                          }}
-                          className={`cursor-pointer rounded-xl border p-3.5 transition-all text-xs space-y-1 ${
-                            isSelected
-                              ? 'border-emerald-600 bg-emerald-50/30 dark:bg-emerald-950/20 ring-1 ring-emerald-500'
-                              : 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-slate-900 dark:text-white">{addr.label}</span>
-                            {isSelected && <Check className="h-3.5 w-3.5 text-emerald-600" />}
-                          </div>
-                          <p className="text-slate-600 dark:text-slate-400 font-medium">{addr.recipientName} ({addr.phone})</p>
-                          <p className="text-[11px] text-slate-500 line-clamp-2">
-                            {addr.street}, {addr.city}, {addr.province} {addr.postalCode}
-                          </p>
-                        </div>
-                      );
-                    })}
+              {/* Direct Shipping Address Input Form */}
+              <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                      Nama Penerima
+                    </label>
+                    <input
+                      type="text"
+                      value={newRecipientName}
+                      onChange={(e) => setNewRecipientName(e.target.value)}
+                      placeholder="Kosongkan jika sama dengan pemesan"
+                      className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setUseNewAddress(!useNewAddress)}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:underline pt-1"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>{useNewAddress ? 'Gunakan Alamat Tersimpan' : 'Gunakan Alamat Pengiriman Baru'}</span>
-                  </button>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                      No. HP Penerima
+                    </label>
+                    <input
+                      type="tel"
+                      value={newPhone}
+                      onChange={(e) => setNewPhone(e.target.value)}
+                      placeholder="Kosongkan jika sama dengan pemesan"
+                      className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                  </div>
                 </div>
-              )}
 
-              {/* New Address Input Form */}
-              {(useNewAddress || savedAddresses.length === 0) && (
-                <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                        Label Alamat
-                      </label>
-                      <input
-                        type="text"
-                        value={newLabel}
-                        onChange={(e) => setNewLabel(e.target.value)}
-                        placeholder="Rumah / Kantor"
-                        className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                        Nama Penerima
-                      </label>
-                      <input
-                        type="text"
-                        value={newRecipientName}
-                        onChange={(e) => setNewRecipientName(e.target.value)}
-                        placeholder="Nama Lengkap Penerima"
-                        className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                    </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Alamat Lengkap (Jalan, No. Rumah, RT/RW) *
+                  </label>
+                  <textarea
+                    required
+                    rows={2}
+                    value={street}
+                    onChange={(e) => setStreet(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    placeholder="Jl. Merdeka Barat No. 12"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                      Kota / Kabupaten *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      placeholder="Jakarta Selatan"
+                    />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                      Alamat Lengkap (Jalan, No. Rumah, RT/RW) *
+                      Provinsi *
                     </label>
-                    <textarea
-                      required={useNewAddress || savedAddresses.length === 0}
-                      rows={2}
-                      value={street}
-                      onChange={(e) => setStreet(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      placeholder="Jl. Merdeka Barat No. 12"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                        Kota / Kabupaten *
-                      </label>
-                      <input
-                        type="text"
-                        required={useNewAddress || savedAddresses.length === 0}
-                        value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                        placeholder="Jakarta Selatan"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                        Provinsi *
-                      </label>
-                      <input
-                        type="text"
-                        required={useNewAddress || savedAddresses.length === 0}
-                        value={province}
-                        onChange={(e) => setProvince(e.target.value)}
+                    <input
+                      type="text"
+                      required
+                      value={province}
+                      onChange={(e) => setProvince(e.target.value)}
                         className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                         placeholder="DKI Jakarta"
                       />
@@ -489,7 +360,7 @@ export default function CheckoutPage() {
                       </label>
                       <input
                         type="text"
-                        required={useNewAddress || savedAddresses.length === 0}
+                        required
                         value={postalCode}
                         onChange={(e) => setPostalCode(e.target.value)}
                         className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
@@ -498,13 +369,12 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                 </div>
-              )}
             </div>
           ) : (
             <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 text-xs text-indigo-700 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-300 flex items-center gap-3">
               <Download className="h-5 w-5 shrink-0" />
               <span>
-                <strong>Pesanan Digital Murni:</strong> Tidak memerlukan alamat fisik. File dan lisensi akan langsung aktif di akun Anda setelah pembayaran lunas.
+                <strong>Pesanan Digital Murni:</strong> Tidak memerlukan alamat fisik. Link download dan lisensi akan langsung dikirim ke Email &amp; WhatsApp Anda setelah pembayaran lunas.
               </span>
             </div>
           )}
@@ -645,7 +515,7 @@ export default function CheckoutPage() {
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50 transition-colors"
             >
               <Lock className="h-4 w-4" />
-              <span>{isSubmitting ? 'Memproses Pesanan...' : 'Bayar Sekarang (Midtrans)'}</span>
+              <span>{isSubmitting ? 'Memproses Pesanan...' : 'Buat Pesanan & Bayar (DANA / QRIS)'}</span>
             </button>
 
             <p className="text-center text-[11px] text-slate-400">

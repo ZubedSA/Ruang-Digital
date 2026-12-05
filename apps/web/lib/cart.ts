@@ -1,8 +1,7 @@
 import { prisma } from './db';
 import { getAdminProductById } from './neon';
 import { CartCalculation, CheckoutPayload, CheckoutResult, CartItemData } from '@ruang-digital/types';
-import { generateOrderNumber } from '@ruang-digital/utils';
-import { paymentService } from './payment';
+import { generateOrderNumber, generateOrderAccessToken } from '@ruang-digital/utils';
 
 const DEFAULT_SHIPPING_FLAT_FEE = 15000; // Rp 15.000 default flat shipping
 
@@ -137,7 +136,6 @@ export async function calculateCartTotals(
  * Atomically create order from checkout and request payment token
  */
 export async function createOrderFromCheckout(
-  userId: string,
   payload: CheckoutPayload
 ): Promise<CheckoutResult> {
   const calculation = await calculateCartTotals(payload.items, payload.couponCode);
@@ -146,40 +144,35 @@ export async function createOrderFromCheckout(
     throw new Error('Keranjang belanja kosong atau produk tidak valid.');
   }
 
-  if (calculation.hasPhysicalItems && !payload.shippingAddressId) {
-    throw new Error('Alamat pengiriman wajib diisi untuk produk fisik.');
+  if (calculation.hasPhysicalItems) {
+    const addr = payload.shippingAddress;
+    if (!addr || !addr.street?.trim() || !addr.city?.trim() || !addr.province?.trim() || !addr.postalCode?.trim()) {
+      throw new Error('Alamat pengiriman lengkap wajib diisi untuk produk fisik.');
+    }
   }
 
   const orderNumber = generateOrderNumber();
+  const accessToken = generateOrderAccessToken();
 
   const newOrder = await prisma.$transaction(async (tx) => {
-    let validAddressId: string | null = null;
-    if (calculation.hasPhysicalItems) {
-      if (payload.shippingAddressId) {
-        const found = await tx.address.findUnique({ where: { id: payload.shippingAddressId } });
-        if (found) validAddressId = found.id;
-      }
-      if (!validAddressId) {
-        const userAddr = await tx.address.findFirst({ where: { userId }, orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }] });
-        if (userAddr) validAddressId = userAddr.id;
-      }
-      if (!validAddressId) {
-        throw new Error('Alamat pengiriman valid wajib tersedia untuk produk fisik.');
-      }
-    }
-
-    // 1. Create Order
+    // 1. Create Guest Order
     const order = await tx.order.create({
       data: {
         orderNumber,
-        userId,
+        accessToken,
+        userId: null,
+        customerName: payload.customerName.trim(),
+        customerEmail: payload.customerEmail.trim().toLowerCase(),
+        customerPhone: payload.customerPhone.trim(),
         status: 'PENDING',
         subtotalAmount: calculation.subtotal,
         discountAmount: calculation.discountAmount,
         shippingFee: calculation.shippingFee,
         totalAmount: calculation.total,
         customerNotes: payload.customerNotes,
-        shippingAddressId: validAddressId,
+        shippingAddressJson: calculation.hasPhysicalItems && payload.shippingAddress
+          ? (payload.shippingAddress as any)
+          : undefined,
       },
     });
 
@@ -221,7 +214,7 @@ export async function createOrderFromCheckout(
           data: {
             couponId: coupon.id,
             orderId: order.id,
-            userId,
+            userId: null,
             discountApplied: calculation.discountAmount,
           },
         });
@@ -232,31 +225,25 @@ export async function createOrderFromCheckout(
       }
     }
 
-    return order;
-  });
+    // 5. Create Manual Payment record (DANA / QRIS)
+    await tx.payment.create({
+      data: {
+        orderId: order.id,
+        provider: 'MANUAL',
+        paymentMethod: 'DANA / QRIS',
+        status: 'PENDING',
+        amount: calculation.total,
+      },
+    });
 
-  // 5. Create Midtrans Payment Snap Transaction
-  const snapPayment = await paymentService.createTransaction({
-    orderId: newOrder.id,
-    orderNumber: newOrder.orderNumber,
-    amount: newOrder.totalAmount,
-    customerName: payload.customerName,
-    customerEmail: payload.customerEmail,
-    customerPhone: payload.customerPhone,
-    items: calculation.items.map((it) => ({
-      id: it.productId,
-      name: it.productName,
-      price: it.price,
-      quantity: it.quantity,
-    })),
+    return order;
   });
 
   return {
     orderId: newOrder.id,
     orderNumber: newOrder.orderNumber,
+    accessToken,
     totalAmount: newOrder.totalAmount,
-    snapToken: snapPayment.token,
-    redirectUrl: snapPayment.redirectUrl,
     paymentStatus: 'PENDING',
   };
 }

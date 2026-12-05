@@ -29,8 +29,15 @@ export function generateLicenseKey(): string {
   return `RD-${segment(4)}-${segment(4)}-${segment(4)}-${segment(4)}`;
 }
 
+/**
+ * Generate secure random access token for guest order links
+ */
+export function generateOrderAccessToken(): string {
+  return crypto.randomBytes(24).toString('hex');
+}
+
 export interface DownloadTokenPayload {
-  userId: string;
+  userId?: string | null;
   orderId: string;
   fileId: string;
   productId?: string;

@@ -1,11 +1,16 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Open_Sans } from 'next/font/google';
 import './globals.css';
 import { StorefrontShell } from '@/components/StorefrontShell';
 import { getCurrentUser } from '@/lib/auth';
 import { ThemeProvider, ThemeScript } from '@ruang-digital/ui';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
+const openSans = Open_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-sans',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'Ruang Digital — Toko Online Produk Digital & Fisik Terpercaya',
@@ -26,7 +31,7 @@ export default async function RootLayout({
   const user = await getCurrentUser();
 
   return (
-    <html lang="id" className={inter.variable} suppressHydrationWarning>
+    <html lang="id" className={openSans.variable} suppressHydrationWarning>
       <head>
         <ThemeScript storageKey="ruang-digital-theme" defaultTheme="system" />
       </head>

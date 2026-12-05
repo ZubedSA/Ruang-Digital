@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
   try {
@@ -40,40 +39,50 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Harap login terlebih dahulu untuk memberikan ulasan' }, { status: 401 });
-    }
-
     const body = await req.json();
-    const { productId, rating, comment } = body;
+    const { productId, rating, comment, orderNumber, customerEmail } = body;
 
     if (!productId || !rating || rating < 1 || rating > 5) {
       return NextResponse.json({ error: 'Rating (1-5) dan Produk wajib diisi' }, { status: 400 });
     }
 
-    // Check if user has purchased this product
+    if (!orderNumber?.trim() || !customerEmail?.trim()) {
+      return NextResponse.json(
+        { error: 'Nomor pesanan dan email pembelian wajib diisi untuk verifikasi ulasan' },
+        { status: 400 }
+      );
+    }
+
+    // Check if guest order has purchased & paid for this product
     const eligibleOrderItem = await prisma.orderItem.findFirst({
       where: {
         productId,
         order: {
-          userId: user.id,
+          orderNumber: { equals: orderNumber.trim(), mode: 'insensitive' },
+          customerEmail: { equals: customerEmail.trim(), mode: 'insensitive' },
           status: { in: ['PAID', 'COMPLETED', 'SHIPPED', 'DELIVERED'] },
+        },
+      },
+      include: {
+        order: {
+          select: { customerName: true, userId: true },
         },
       },
     });
 
     if (!eligibleOrderItem) {
       return NextResponse.json(
-        { error: 'Hanya pembeli terverifikasi yang dapat memberikan ulasan untuk produk ini' },
+        { error: 'Pesanan berbayar untuk produk ini dengan nomor pesanan & email tersebut tidak ditemukan.' },
         { status: 403 }
       );
     }
 
+    const reviewerName = eligibleOrderItem.order.customerName || 'Pembeli Terverifikasi';
+
     // Check if already reviewed for this orderItem
     const existingReview = await prisma.review.findFirst({
       where: {
-        userId: user.id,
+        orderItemId: eligibleOrderItem.id,
         productId,
       },
     });
@@ -84,6 +93,7 @@ export async function POST(req: NextRequest) {
         data: {
           rating: Number(rating),
           comment: comment?.trim() || null,
+          reviewerName,
         },
       });
       return NextResponse.json({
@@ -95,7 +105,8 @@ export async function POST(req: NextRequest) {
 
     const newReview = await prisma.review.create({
       data: {
-        userId: user.id,
+        userId: eligibleOrderItem.order.userId || null,
+        reviewerName,
         productId,
         orderItemId: eligibleOrderItem.id,
         rating: Number(rating),

@@ -265,7 +265,7 @@ export default function CartPage() {
 
             <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400 pt-2">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Transaksi dienkripsi & dilindungi Midtrans</span>
+              <span>Pembayaran mudah via DANA &amp; QRIS dengan konfirmasi WhatsApp</span>
             </div>
           </div>
         </div>

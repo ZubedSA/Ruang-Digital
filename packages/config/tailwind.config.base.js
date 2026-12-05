@@ -33,7 +33,8 @@ module.exports = {
       },
       fontFamily: {
         sans: [
-          'Inter',
+          'var(--font-sans)',
+          '"Open Sans"',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Segoe UI"',

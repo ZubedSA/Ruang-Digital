@@ -7,7 +7,8 @@ import {
   OrderStatus,
   PaymentStatus,
 } from '@ruang-digital/types';
-import { generateLicenseKey } from '@ruang-digital/utils';
+import { generateLicenseKey, generateOrderAccessToken } from '@ruang-digital/utils';
+import { sendOrderDeliveryNotifications } from './notifications';
 
 const SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || 'SB-Mid-server-placeholder';
 const IS_PRODUCTION = process.env.MIDTRANS_IS_PRODUCTION === 'true';
@@ -154,6 +155,9 @@ export class MidtransPaymentService {
     }
 
     // Execute atomic transaction for Payment update, Order update, and License generation
+    const ensuredAccessToken = order.accessToken || generateOrderAccessToken();
+    const createdLicenses: { productName: string; licenseKey: string }[] = [];
+
     await prisma.$transaction(async (tx) => {
       // 1. Upsert payment record
       await tx.payment.upsert({
@@ -181,6 +185,7 @@ export class MidtransPaymentService {
         where: { id: order.id },
         data: {
           status: orderStatus,
+          accessToken: ensuredAccessToken,
         },
       });
 
@@ -189,14 +194,19 @@ export class MidtransPaymentService {
         for (const item of order.items) {
           // If digital product with files or software, create license key record
           if (item.productType === 'DIGITAL') {
+            const licenseKey = generateLicenseKey();
             await tx.productLicense.create({
               data: {
                 productId: item.productId,
                 orderId: order.id,
-                userId: order.userId,
-                licenseKey: generateLicenseKey(),
+                userId: order.userId || null,
+                licenseKey,
                 status: 'ACTIVE',
               },
+            });
+            createdLicenses.push({
+              productName: item.productName,
+              licenseKey,
             });
           }
 
@@ -218,7 +228,173 @@ export class MidtransPaymentService {
       }
     });
 
+    // 4. Send Email & WhatsApp delivery notifications when paid
+    if (paymentStatus === 'PAID' && (order.customerEmail || order.customerPhone)) {
+      const hasDigital = order.items.some((it) => it.productType === 'DIGITAL');
+      const hasPhysical = order.items.some((it) => it.productType === 'PHYSICAL');
+      await sendOrderDeliveryNotifications({
+        orderNumber: order.orderNumber,
+        accessToken: ensuredAccessToken,
+        customerName: order.customerName || 'Pelanggan',
+        customerEmail: order.customerEmail,
+        customerPhone: order.customerPhone,
+        totalAmount: order.totalAmount,
+        items: order.items.map((it) => ({
+          productName: it.productName,
+          productType: it.productType,
+          quantity: it.quantity,
+          price: it.price,
+        })),
+        licenses: createdLicenses,
+        hasDigital,
+        hasPhysical,
+      });
+    }
+
     return { success: true, message: `Successfully updated order ${orderNumber} to ${orderStatus}` };
+  }
+
+  /**
+   * Confirm manual payment (DANA / QRIS) by Admin, generate licenses & dispatch Email/WhatsApp
+   */
+  async confirmManualPayment(orderId: string, requestedStatus?: OrderStatus): Promise<{
+    success: boolean;
+    orderStatus: OrderStatus;
+    emailSent: boolean;
+    whatsappSent: boolean;
+  }> {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: true,
+        payments: true,
+        licenses: true,
+      },
+    });
+
+    if (!order) {
+      throw new Error('Order tidak ditemukan.');
+    }
+
+    const wasAlreadyPaid = ['PAID', 'COMPLETED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status);
+    const hasPhysical = order.items.some((item) => item.productType === 'PHYSICAL');
+    const finalStatus: OrderStatus =
+      requestedStatus && requestedStatus !== 'PAID'
+        ? requestedStatus
+        : hasPhysical
+        ? 'PROCESSING'
+        : 'COMPLETED';
+
+    const ensuredAccessToken = order.accessToken || generateOrderAccessToken();
+    const createdLicenses: { productName: string; licenseKey: string }[] = [];
+
+    await prisma.$transaction(async (tx) => {
+      // 1. Update or create payment record as PAID
+      const existingPayment = order.payments[0];
+      if (existingPayment) {
+        await tx.payment.update({
+          where: { id: existingPayment.id },
+          data: {
+            status: 'PAID',
+            provider: existingPayment.provider || 'MANUAL',
+            paymentMethod: existingPayment.paymentMethod || 'DANA / QRIS',
+            paidAt: existingPayment.paidAt || new Date(),
+          },
+        });
+      } else {
+        await tx.payment.create({
+          data: {
+            orderId: order.id,
+            provider: 'MANUAL',
+            paymentMethod: 'DANA / QRIS',
+            status: 'PAID',
+            amount: order.totalAmount,
+            paidAt: new Date(),
+          },
+        });
+      }
+
+      // 2. Update Order status & accessToken
+      await tx.order.update({
+        where: { id: order.id },
+        data: {
+          status: finalStatus,
+          accessToken: ensuredAccessToken,
+        },
+      });
+
+      // 3. Generate licenses & decrement physical stock only if not already paid before
+      if (!wasAlreadyPaid) {
+        for (const item of order.items) {
+          if (item.productType === 'DIGITAL') {
+            const alreadyHasLicense = order.licenses.some((l) => l.productId === item.productId);
+            if (!alreadyHasLicense) {
+              const licenseKey = generateLicenseKey();
+              await tx.productLicense.create({
+                data: {
+                  productId: item.productId,
+                  orderId: order.id,
+                  userId: order.userId || null,
+                  licenseKey,
+                  status: 'ACTIVE',
+                },
+              });
+              createdLicenses.push({ productName: item.productName, licenseKey });
+            }
+          }
+
+          if (item.productType === 'PHYSICAL') {
+            if (item.variantId) {
+              await tx.productVariant.update({
+                where: { id: item.variantId },
+                data: { stock: { decrement: item.quantity } },
+              });
+            } else {
+              await tx.product.update({
+                where: { id: item.productId },
+                data: { stock: { decrement: item.quantity } },
+              });
+            }
+          }
+        }
+      }
+    });
+
+    const allLicenses =
+      createdLicenses.length > 0
+        ? createdLicenses
+        : order.licenses.map((l) => ({
+            productName: order.items.find((it) => it.productId === l.productId)?.productName || 'Produk Digital',
+            licenseKey: l.licenseKey,
+          }));
+
+    let emailSent = false;
+    let whatsappSent = false;
+
+    if (!wasAlreadyPaid && (order.customerEmail || order.customerPhone)) {
+      const hasDigital = order.items.some((it) => it.productType === 'DIGITAL');
+      const notifyRes = await sendOrderDeliveryNotifications({
+        orderNumber: order.orderNumber,
+        accessToken: ensuredAccessToken,
+        customerName: order.customerName || 'Pelanggan',
+        customerEmail: order.customerEmail,
+        customerPhone: order.customerPhone,
+        totalAmount: order.totalAmount,
+        items: order.items.map((it) => ({
+          productName: it.productName,
+          productType: it.productType,
+          quantity: it.quantity,
+          price: it.price,
+        })),
+        licenses: allLicenses,
+        hasDigital,
+        hasPhysical,
+      });
+      emailSent = notifyRes.emailSent;
+      whatsappSent = notifyRes.whatsappSent;
+    }
+
+    return { success: true, orderStatus: finalStatus, emailSent, whatsappSent };
   }
 }
 
