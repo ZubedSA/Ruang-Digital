@@ -11,6 +11,12 @@ const nextConfig = {
   poweredByHeader: false,
   experimental: {
     serverComponentsExternalPackages: ['@prisma/client', '.prisma/client'],
+    outputFileTracingIncludes: {
+      '/**/*': [
+        './node_modules/.prisma/client/**/*',
+        '../../node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**/*',
+      ],
+    },
     optimizePackageImports: ['lucide-react', '@ruang-digital/ui'],
   },
   compiler: {
