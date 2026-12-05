@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { getAdminSession } from '@/lib/auth';
 import {
   LayoutDashboard,
@@ -27,7 +27,7 @@ export default async function AdminDashboardLayout({
 }) {
   const admin = await getAdminSession();
   if (!admin) {
-    redirect('/admin/login');
+    notFound();
   }
 
   const navItems = [

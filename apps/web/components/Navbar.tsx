@@ -93,15 +93,7 @@ export function Navbar({ user }: { user?: { id: string; name: string; role: stri
             )}
           </Link>
 
-          {/* Cek Pesanan (Desktop) & Admin link if logged in as ADMIN */}
-          {user?.role === 'ADMIN' && (
-            <Link
-              href="/admin"
-              className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300"
-            >
-              <span>Panel Admin</span>
-            </Link>
-          )}
+          {/* Cek Pesanan (Desktop) */}
           <Link
             href="/cek-pesanan"
             className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 transition-colors"
@@ -177,15 +169,6 @@ export function Navbar({ user }: { user?: { id: string; name: string; role: stri
             >
               Cek Pesanan Saya
             </Link>
-            {user?.role === 'ADMIN' && (
-              <Link
-                href="/admin"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-emerald-600 font-semibold"
-              >
-                Panel Admin
-              </Link>
-            )}
 
             <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between px-3">
               <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Mode Tema</span>
