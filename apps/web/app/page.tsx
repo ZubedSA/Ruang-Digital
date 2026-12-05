@@ -130,7 +130,10 @@ export default async function HomePage() {
             {/* Main Headline */}
             <h1 className="text-[28px] leading-[1.18] font-extrabold tracking-tight text-slate-900 sm:text-5xl md:text-6xl dark:text-white">
               Koleksi Terbaik untuk{' '}
-              <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-500 bg-clip-text text-transparent">
+              <span
+                className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-700 via-emerald-600 to-emerald-500 dark:from-emerald-400 dark:via-emerald-300 dark:to-lime-300"
+                style={{ backgroundImage: 'linear-gradient(to right, #107619, #16961e, #4eb814)' }}
+              >
                 Karya &amp; Produktivitas
               </span>
             </h1>
@@ -319,7 +322,7 @@ export default async function HomePage() {
 
       {/* Trust & Guarantee Banner */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-8">
-        <div className="rounded-3xl bg-emerald-700 p-8 sm:p-12 text-white shadow-xl relative overflow-hidden">
+        <div className="rounded-3xl bg-emerald-700 bg-gradient-to-br from-emerald-800 via-emerald-700 to-emerald-600 p-8 sm:p-12 text-white shadow-xl relative overflow-hidden">
           <div className="relative z-10 max-w-2xl space-y-4">
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
               Siap Meningkatkan Skill & Bisnis Anda?

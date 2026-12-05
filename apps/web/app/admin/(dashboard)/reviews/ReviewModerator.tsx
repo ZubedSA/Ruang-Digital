@@ -8,13 +8,14 @@ interface ReviewItem {
   id: string;
   rating: number;
   comment: string | null;
+  reviewerName?: string | null;
   isApproved: boolean;
   createdAt: string | Date;
-  user: {
+  user?: {
     id: string;
     name: string;
     email: string;
-  };
+  } | null;
   product: {
     id: string;
     name: string;
@@ -68,7 +69,7 @@ export function ReviewModerator({ initialReviews }: ReviewModeratorProps) {
 
   const filteredReviews = reviews.filter(
     (r) =>
-      r.user?.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (r.reviewerName || r.user?.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       r.product?.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (r.comment && r.comment.toLowerCase().includes(searchQuery.toLowerCase()))
   );
@@ -126,8 +127,8 @@ export function ReviewModerator({ initialReviews }: ReviewModeratorProps) {
                       {rev.product?.name}
                     </td>
                     <td className="p-4">
-                      <p className="font-semibold text-slate-900 dark:text-slate-200">{rev.user?.name}</p>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400">{rev.user?.email}</p>
+                      <p className="font-semibold text-slate-900 dark:text-slate-200">{rev.reviewerName || rev.user?.name || 'Pembeli Terverifikasi'}</p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400">{rev.user?.email || 'Guest Order'}</p>
                     </td>
                     <td className="p-4 max-w-sm">
                       <div className="flex items-center gap-1 mb-1">
@@ -208,7 +209,7 @@ export function ReviewModerator({ initialReviews }: ReviewModeratorProps) {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h4 className="font-bold text-slate-900 dark:text-white text-xs line-clamp-1">{rev.product?.name}</h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{rev.user?.name} ({rev.user?.email})</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{rev.reviewerName || rev.user?.name || 'Pembeli Terverifikasi'} ({rev.user?.email || 'Guest Order'})</p>
                 </div>
                 {rev.isApproved ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200 shrink-0 dark:border-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-400">

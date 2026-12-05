@@ -32,7 +32,10 @@ export default async function AdminDashboardOverview() {
         _sum: { totalAmount: true },
       }),
       prisma.order.count(),
-      prisma.user.count({ where: { role: 'CUSTOMER' } }),
+      prisma.order.groupBy({
+        by: ['customerEmail'],
+        where: { customerEmail: { not: '' } },
+      }),
       prisma.product.count({ where: { type: 'DIGITAL' } }),
       prisma.product.count({ where: { type: 'PHYSICAL' } }),
       prisma.product.findMany({
@@ -48,7 +51,7 @@ export default async function AdminDashboardOverview() {
 
     totalRevenue = revenueAggregate._sum.totalAmount || 0;
     totalOrders = orderCount;
-    totalCustomers = customerCount;
+    totalCustomers = customerCount.length;
     digitalProductsCount = digitalCount;
     physicalProductsCount = physicalCount;
     lowStockProducts = lowStock;
@@ -104,11 +107,11 @@ export default async function AdminDashboardOverview() {
         {/* Total Customers */}
         <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 p-4 md:p-5 space-y-2 md:space-y-3 transition-colors">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-            <span className="text-[11px] md:text-xs font-semibold">Pelanggan</span>
+            <span className="text-[11px] md:text-xs font-semibold">Pembeli Unik</span>
             <Users className="h-4 w-4 text-purple-600 dark:text-purple-400" />
           </div>
           <p className="text-xl md:text-2xl font-black text-slate-900 dark:text-white">{totalCustomers}</p>
-          <p className="text-[10px] md:text-[11px] text-slate-500 dark:text-slate-400">Akun pembeli aktif</p>
+          <p className="text-[10px] md:text-[11px] text-slate-500 dark:text-slate-400">Berdasarkan checkout pesanan</p>
         </div>
 
         {/* Catalog Breakdown */}
@@ -163,7 +166,7 @@ export default async function AdminDashboardOverview() {
                         </span>
                       </div>
                       <p className="text-slate-500 dark:text-slate-400 mt-1">
-                        {ord.user?.name} ({ord.user?.email}) • {formatIndonesianDateTime(ord.createdAt)}
+                        {ord.customerName || ord.user?.name || 'Pembeli Tamu'} ({ord.customerEmail || ord.user?.email || '-'}) • {formatIndonesianDateTime(ord.createdAt)}
                       </p>
                     </div>
                     <div className="text-right">
@@ -190,7 +193,7 @@ export default async function AdminDashboardOverview() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate mr-2">{ord.user?.name}</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate mr-2">{ord.customerName || ord.user?.name || 'Pembeli Tamu'}</span>
                       <span className="text-sm font-bold text-slate-900 dark:text-white shrink-0">{formatRupiah(ord.totalAmount)}</span>
                     </div>
                     <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatIndonesianDateTime(ord.createdAt)}</p>

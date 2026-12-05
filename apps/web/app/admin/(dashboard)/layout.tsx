@@ -48,9 +48,11 @@ export default async function AdminDashboardLayout({
       {/* Sidebar — Desktop only */}
       <aside className="hidden md:flex w-64 flex-col border-r border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-900/80 p-5 shrink-0 transition-colors">
         <div className="flex items-center gap-2.5 pb-6 border-b border-slate-200 dark:border-slate-800">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white font-black shadow-sm">
-            <Sparkles className="h-5 w-5" />
-          </div>
+          <img
+            src="/images/logo.png"
+            alt="Ruang Digital"
+            className="h-9 w-9 object-contain shrink-0"
+          />
           <div>
             <h2 className="text-sm font-black tracking-tight text-slate-900 dark:text-white">
               RUANG<span className="text-emerald-500">DIGITAL</span>

@@ -140,7 +140,7 @@ export default async function AdminPaymentsPage() {
                             #{p.order?.orderNumber || 'ORD-UNKNOWN'}
                           </p>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {p.order?.user?.name} ({p.order?.user?.email})
+                            {p.order?.customerName || p.order?.user?.name || 'Pembeli Tamu'} ({p.order?.customerEmail || p.order?.user?.email || '-'})
                           </p>
                         </div>
                       </td>
@@ -156,7 +156,7 @@ export default async function AdminPaymentsPage() {
                         )}
                       </td>
                       <td className="p-4 font-mono text-[11px] text-slate-600 dark:text-slate-300 uppercase">
-                        {p.paymentMethod || 'SNAP-VA'}
+                        {p.paymentMethod || 'DANA / QRIS'}
                       </td>
                       <td className="p-4 font-bold text-slate-900 dark:text-white">
                         {formatRupiah(p.amount)}
@@ -216,13 +216,13 @@ export default async function AdminPaymentsPage() {
                   {statusBadge}
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate mr-2">{p.order?.user?.name}</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate mr-2">{p.order?.customerName || p.order?.user?.name || 'Pembeli Tamu'}</span>
                   <span className="text-sm font-bold text-slate-900 dark:text-white shrink-0">{formatRupiah(p.amount)}</span>
                 </div>
                 <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1.5 border-t border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-1">
                     <CreditCard className="h-3 w-3" />
-                    <span>{p.provider} • {p.paymentMethod || 'SNAP-VA'}</span>
+                    <span>{p.provider} • {p.paymentMethod || 'DANA / QRIS'}</span>
                   </div>
                   <span>{p.paidAt ? formatIndonesianDateTime(p.paidAt) : formatIndonesianDateTime(p.createdAt)}</span>
                 </div>

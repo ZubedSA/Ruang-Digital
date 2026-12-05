@@ -91,22 +91,23 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Save Product File if digital
-    if (type === 'DIGITAL' && fileName && driveFileId) {
+    // Save Product File / Digital Link if provided
+    if (type === 'DIGITAL' && driveFileId) {
+      const effectiveName = (fileName || name || 'Akses Produk Digital').trim();
       const fileId = `file-${newId}-${Date.now().toString().slice(-4)}`;
-      const fileExt = fileName.split('.').pop() || 'zip';
+      const fileExt = effectiveName.includes('.') ? (effectiveName.split('.').pop() || 'link') : 'link';
       await neonQuery(
         `INSERT INTO "ProductFile" (
           id, "productId", "fileName", "fileType", "driveFileId", version, platform, "fileSize", "isActive", "createdAt", "updatedAt"
         ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, 1048576, true, NOW(), NOW()
+          $1, $2, $3, $4, $5, $6, $7, 0, true, NOW(), NOW()
         )`,
         [
           fileId,
           newId,
-          fileName,
+          effectiveName,
           fileExt,
-          driveFileId,
+          driveFileId.trim(),
           fileVersion || '1.0.0',
           platform || 'All',
         ]

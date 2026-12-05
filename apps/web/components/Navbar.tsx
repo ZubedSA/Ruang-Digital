@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShoppingBag, Search, PackageSearch, Menu, X, Sparkles } from 'lucide-react';
+import { ShoppingBag, Search, PackageSearch, Menu, X } from 'lucide-react';
 import { useCart } from './CartContext';
 import { ThemeToggle } from '@ruang-digital/ui';
 
@@ -27,9 +27,11 @@ export function Navbar({ user }: { user?: { id: string; name: string; role: stri
         {/* Brand Logo */}
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-600/20 transition-transform group-hover:scale-105">
-              <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
+            <img
+              src="/images/logo.png"
+              alt="Ruang Digital"
+              className="h-9 w-9 sm:h-10 sm:w-10 object-contain transition-transform group-hover:scale-105"
+            />
             <div className="flex flex-col">
               <span className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
                 RUANG<span className="text-emerald-600">DIGITAL</span>

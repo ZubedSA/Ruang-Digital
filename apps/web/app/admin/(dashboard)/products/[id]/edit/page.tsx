@@ -2,10 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { Download, Package, ArrowLeft, Save, AlertCircle, Trash2, CheckCircle2, ExternalLink } from 'lucide-react';
+import { Download, Package, ArrowLeft, Save, AlertCircle, Trash2, CheckCircle2, ExternalLink, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { MultiImageUploader } from '@/components/MultiImageUploader';
-import { DigitalFileUploader } from '@/components/DigitalFileUploader';
 
 export default function EditProductPage() {
   const router = useRouter();
@@ -111,11 +110,6 @@ export default function EditProductPage() {
 
     if (images.length === 0) {
       setErrorMessage('Wajib mengunggah minimal 1 foto produk.');
-      return;
-    }
-
-    if (type === 'DIGITAL' && !driveFileId) {
-      setErrorMessage('Harap unggah file produk digital ke Google Drive terlebih dahulu.');
       return;
     }
 
@@ -432,18 +426,56 @@ export default function EditProductPage() {
 
         {/* Conditional Specification Box */}
         {type === 'DIGITAL' ? (
-          <DigitalFileUploader
-            fileName={fileName}
-            driveFileId={driveFileId}
-            fileVersion={fileVersion}
-            platform={platform}
-            onChange={(data) => {
-              setFileName(data.fileName);
-              setDriveFileId(data.driveFileId);
-              if (data.fileVersion) setFileVersion(data.fileVersion);
-              if (data.platform) setPlatform(data.platform);
-            }}
-          />
+          <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-6 space-y-4 dark:border-indigo-900 dark:bg-indigo-950/30">
+            <h3 className="text-sm font-bold text-indigo-900 dark:text-indigo-300 border-b border-indigo-200 dark:border-indigo-900/60 pb-2 flex items-center gap-2">
+              <LinkIcon className="h-4 w-4" />
+              <span>Pengiriman Produk Digital (Email &amp; WhatsApp)</span>
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Tidak perlu upload file. Anda bisa menempelkan link akses (Google Drive, Notion, Canva, GitHub, dll.) agar otomatis ikut terkirim ke Email &amp; WhatsApp pembeli, atau biarkan kosong jika dikirim manual lewat chat.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Link Akses Produk Digital (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={driveFileId}
+                  onChange={(e) => setDriveFileId(e.target.value)}
+                  placeholder="https://drive.google.com/... atau biarkan kosong"
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Label / Nama Akses (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={fileName}
+                  onChange={(e) => setFileName(e.target.value)}
+                  placeholder="Contoh: Paket Source Code / Ebook PDF"
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Versi
+                </label>
+                <input
+                  type="text"
+                  value={fileVersion}
+                  onChange={(e) => setFileVersion(e.target.value)}
+                  placeholder="1.0.0"
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-6 space-y-4 dark:border-amber-900 dark:bg-amber-950/40">
             <h3 className="text-sm font-bold text-amber-800 dark:text-amber-300 border-b border-amber-200 dark:border-amber-900/60 pb-2 flex items-center gap-2">

@@ -218,6 +218,24 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
                     ) : (
                       <div className="flex flex-wrap gap-2">
                         {files.map((file) => {
+                          const isDirectUrl = /^https?:\/\//i.test(file.driveFileId);
+                          if (isDirectUrl) {
+                            return (
+                              <a
+                                key={file.id}
+                                href={file.driveFileId}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors"
+                              >
+                                <Download className="h-3.5 w-3.5" />
+                                <span>
+                                  Buka {file.fileName} {file.version ? `(v${file.version})` : ''}
+                                </span>
+                              </a>
+                            );
+                          }
+
                           const signedToken = createSignedDownloadToken(
                             {
                               userId: order.userId || null,

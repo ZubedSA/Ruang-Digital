@@ -60,17 +60,25 @@ export default async function AdminShipmentsPage() {
                   </td>
                 </tr>
               ) : (
-                shipments.map((ship: any) => (
+                shipments.map((ship: any) => {
+                  const addr = (ship.order?.shippingAddressJson as any) || ship.order?.shippingAddress;
+                  const recipientName = addr?.recipientName || ship.order?.customerName || ship.order?.user?.name || 'Pembeli Tamu';
+                  const recipientPhone = addr?.phone || ship.order?.customerPhone || ship.order?.user?.phone || '';
+                  return (
                   <tr key={ship.id} className="hover:bg-slate-50/80 transition-colors dark:hover:bg-slate-800/40">
                     <td className="p-4 font-mono font-bold text-slate-900 dark:text-white">
                       {ship.order?.orderNumber}
                     </td>
 
                     <td className="p-4">
-                      <p className="font-bold text-slate-900 dark:text-white">{ship.order?.user?.name}</p>
+                      <p className="font-bold text-slate-900 dark:text-white">
+                        {recipientName} {recipientPhone && <span className="font-normal text-slate-500">({recipientPhone})</span>}
+                      </p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {ship.order?.shippingAddress?.street || 'Alamat bawaan profil'}
-                        {ship.order?.shippingAddress?.city && `, ${ship.order?.shippingAddress.city}`}
+                        {addr?.street || 'Alamat belum tersedia'}
+                        {addr?.city && `, ${addr.city}`}
+                        {addr?.province && `, ${addr.province}`}
+                        {addr?.postalCode && ` ${addr.postalCode}`}
                       </p>
                     </td>
 
@@ -106,7 +114,8 @@ export default async function AdminShipmentsPage() {
                       </span>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -120,7 +129,10 @@ export default async function AdminShipmentsPage() {
             Belum ada pengiriman produk fisik.
           </div>
         ) : (
-          shipments.map((ship: any) => (
+          shipments.map((ship: any) => {
+            const addr = (ship.order?.shippingAddressJson as any) || ship.order?.shippingAddress;
+            const recipientName = addr?.recipientName || ship.order?.customerName || ship.order?.user?.name || 'Pembeli Tamu';
+            return (
             <div key={ship.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3 dark:border-slate-800 dark:bg-slate-900">
               {/* Header */}
               <div className="flex items-center justify-between">
@@ -140,10 +152,10 @@ export default async function AdminShipmentsPage() {
 
               {/* Recipient */}
               <div>
-                <p className="text-xs font-bold text-slate-900 dark:text-white">{ship.order?.user?.name}</p>
+                <p className="text-xs font-bold text-slate-900 dark:text-white">{recipientName}</p>
                 <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                  {ship.order?.shippingAddress?.street || 'Alamat bawaan profil'}
-                  {ship.order?.shippingAddress?.city && `, ${ship.order?.shippingAddress.city}`}
+                  {addr?.street || 'Alamat belum tersedia'}
+                  {addr?.city && `, ${addr.city}`}
                 </p>
               </div>
 
@@ -165,7 +177,8 @@ export default async function AdminShipmentsPage() {
                 </span>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

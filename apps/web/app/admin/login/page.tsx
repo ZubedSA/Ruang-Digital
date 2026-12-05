@@ -47,9 +47,11 @@ export default function AdminLoginPage() {
 
       <div className="w-full max-w-md space-y-8 rounded-3xl border border-slate-200 bg-white p-8 shadow-xl dark:border-slate-800 dark:bg-slate-900 transition-colors">
         <div className="text-center space-y-2">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
-            <ShieldAlert className="h-6 w-6" />
-          </div>
+          <img
+            src="/images/logo.png"
+            alt="Ruang Digital"
+            className="mx-auto h-14 w-14 object-contain"
+          />
           <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
             Ruang Digital Admin Portal
           </h1>

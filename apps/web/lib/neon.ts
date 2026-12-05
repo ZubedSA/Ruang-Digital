@@ -270,24 +270,22 @@ export async function getAdminOrdersList() {
 export async function getAdminCustomersList() {
   const sql = `
     SELECT 
-      u.id, u.name, u.email, u.phone, u.role, u."createdAt",
-      COALESCE((
-        SELECT json_agg(json_build_object('id', o.id, 'totalAmount', o."totalAmount"))
-        FROM "Order" o
-        WHERE o."userId" = u.id AND o.status IN ('PAID', 'COMPLETED', 'PROCESSING', 'SHIPPED')
-      ), '[]'::json) as orders,
-      COALESCE((
-        SELECT json_agg(json_build_object('id', pl.id))
-        FROM "ProductLicense" pl
-        WHERE pl."userId" = u.id AND pl.status = 'ACTIVE'
-      ), '[]'::json) as licenses,
-      json_build_object(
-        'orders', (SELECT count(*)::int FROM "Order" o WHERE o."userId" = u.id),
-        'downloads', (SELECT count(*)::int FROM "Download" d WHERE d."userId" = u.id)
-      ) as _count
-    FROM "User" u
-    WHERE u.role = 'CUSTOMER'
-    ORDER BY u."createdAt" DESC
+      COALESCE(NULLIF(LOWER(o."customerEmail"), ''), o."customerPhone", o.id) as id,
+      MAX(COALESCE(NULLIF(o."customerName", ''), u.name, 'Pembeli Tamu')) as name,
+      COALESCE(NULLIF(LOWER(o."customerEmail"), ''), u.email, '-') as email,
+      MAX(COALESCE(NULLIF(o."customerPhone", ''), u.phone, '-')) as phone,
+      MIN(o."createdAt") as "createdAt",
+      COUNT(*)::int as "totalOrderCount",
+      COALESCE(
+        json_agg(json_build_object('id', o.id, 'totalAmount', o."totalAmount"))
+        FILTER (WHERE o.status IN ('PAID', 'COMPLETED', 'PROCESSING', 'SHIPPED', 'DELIVERED')),
+        '[]'::json
+      ) as orders,
+      '[]'::json as licenses
+    FROM "Order" o
+    LEFT JOIN "User" u ON o."userId" = u.id
+    GROUP BY COALESCE(NULLIF(LOWER(o."customerEmail"), ''), o."customerPhone", o.id), COALESCE(NULLIF(LOWER(o."customerEmail"), ''), u.email, '-')
+    ORDER BY MIN(o."createdAt") DESC
   `;
   return neonQuery(sql);
 }
@@ -311,7 +309,7 @@ export async function getAdminDashboardStats() {
       WHERE status IN ('PAID', 'COMPLETED', 'PROCESSING', 'SHIPPED')
     `);
     const orderCountRow = await neonQuery<{ count: number }>(`SELECT count(*)::int as count FROM "Order"`);
-    const customerCountRow = await neonQuery<{ count: number }>(`SELECT count(*)::int as count FROM "User" WHERE role = 'CUSTOMER'`);
+    const customerCountRow = await neonQuery<{ count: number }>(`SELECT count(DISTINCT NULLIF(LOWER("customerEmail"), ''))::int as count FROM "Order"`);
     const digitalCountRow = await neonQuery<{ count: number }>(`SELECT count(*)::int as count FROM "Product" WHERE type = 'DIGITAL'`);
     const physicalCountRow = await neonQuery<{ count: number }>(`SELECT count(*)::int as count FROM "Product" WHERE type = 'PHYSICAL'`);
     const lowStock = await neonQuery(`SELECT * FROM "Product" WHERE type = 'PHYSICAL' AND stock <= 10 LIMIT 5`);

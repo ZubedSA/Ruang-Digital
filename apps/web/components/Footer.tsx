@@ -56,10 +56,12 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="space-y-3 md:col-span-1">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                <Sparkles className="h-4 w-4" />
-              </div>
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/images/logo.png"
+                alt="Ruang Digital"
+                className="h-9 w-9 object-contain"
+              />
               <span className="text-base font-black tracking-tight text-slate-900 dark:text-white">
                 RUANG<span className="text-emerald-600">DIGITAL</span>
               </span>
