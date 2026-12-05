@@ -7,6 +7,7 @@ import { formatRupiah, formatFileSize } from '@ruang-digital/utils';
 import { AddToCartDetail } from './AddToCartDetail';
 import { ProductReviews } from '@/components/ProductReviews';
 import { ProductImageGallery } from '@/components/ProductImageGallery';
+import { ShareProductButton } from '@/components/ShareProductButton';
 import { Download, Package, ShieldCheck, Zap, Laptop, FileText, CheckCircle2 } from 'lucide-react';
 
 interface Props {
@@ -150,6 +151,14 @@ export default async function ProductDetailPage({ params }: Props) {
 
           {/* Interactive Client Add to Cart Box with Variants */}
           <AddToCartDetail product={product} />
+
+          {/* Share Product Box */}
+          <ShareProductButton
+            productName={product.name}
+            productSlug={product.slug}
+            price={effectivePrice}
+            variant="full"
+          />
 
           {/* Digital Specs / Physical Specs Box */}
           <div className="rounded-2xl border border-slate-200 p-5 space-y-3 dark:border-slate-800">

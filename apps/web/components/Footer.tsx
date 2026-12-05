@@ -91,7 +91,6 @@ export function Footer() {
               <li><Link href="/cek-pesanan" className="hover:text-emerald-600">Cek Status Pesanan</Link></li>
               <li><Link href="/cek-pesanan" className="hover:text-emerald-600">Unduh Produk Digital</Link></li>
               <li><Link href="/cart" className="hover:text-emerald-600">Keranjang Belanja</Link></li>
-              <li><span className="text-slate-400">support@ruangdigital.com</span></li>
             </ul>
           </div>
 

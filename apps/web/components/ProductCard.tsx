@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ShoppingCart, Download, Package, Heart, Check } from 'lucide-react';
 import { formatRupiah } from '@ruang-digital/utils';
 import { useCart } from './CartContext';
+import { ShareProductButton } from './ShareProductButton';
 
 export interface ProductCardData {
   id: string;
@@ -116,19 +117,27 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           </div>
         )}
 
-        {/* Wishlist Button Overlay */}
-        <button
-          type="button"
-          onClick={handleWishlistToggle}
-          className={`absolute bottom-2.5 right-2.5 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full backdrop-blur-md shadow-sm transition-all active:scale-90 ${
-            isWishlisted
-              ? 'bg-rose-500 text-white'
-              : 'bg-white/85 text-slate-700 hover:bg-white hover:text-rose-500 dark:bg-slate-900/85 dark:text-slate-300'
-          }`}
-          title={isWishlisted ? 'Hapus dari Favorit' : 'Simpan ke Favorit'}
-        >
-          <Heart className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${isWishlisted ? 'fill-current text-white' : ''}`} />
-        </button>
+        {/* Wishlist & Share Buttons Overlay */}
+        <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5">
+          <ShareProductButton
+            productName={product.name}
+            productSlug={product.slug}
+            price={effectivePrice}
+            variant="icon"
+          />
+          <button
+            type="button"
+            onClick={handleWishlistToggle}
+            className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full backdrop-blur-md shadow-sm transition-all active:scale-90 ${
+              isWishlisted
+                ? 'bg-rose-500 text-white'
+                : 'bg-white/85 text-slate-700 hover:bg-white hover:text-rose-500 dark:bg-slate-900/85 dark:text-slate-300'
+            }`}
+            title={isWishlisted ? 'Hapus dari Favorit' : 'Simpan ke Favorit'}
+          >
+            <Heart className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${isWishlisted ? 'fill-current text-white' : ''}`} />
+          </button>
+        </div>
       </Link>
 
       {/* Content */}
