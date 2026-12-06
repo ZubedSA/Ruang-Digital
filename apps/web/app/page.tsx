@@ -70,8 +70,7 @@ export default async function HomePage() {
           <div className="flex flex-col items-center text-center max-w-3xl mx-auto space-y-4 sm:space-y-6">
             {/* Pill Tag */}
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200/80 bg-white/80 px-3.5 py-1 text-[11px] sm:text-xs font-semibold text-emerald-800 shadow-sm backdrop-blur-md dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Belanja Praktis Tanpa Daftar Akun</span>
+              <span>Belanja Praktis dan Berkualitas</span>
             </div>
 
             {/* Main Headline */}
@@ -87,7 +86,7 @@ export default async function HomePage() {
 
             {/* Subtitle */}
             <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-              Aplikasi premium, ebook panduan, template siap pakai, hingga merchandise developer. Bayar mudah via DANA &amp; QRIS, link produk langsung dikirim ke Email &amp; WhatsApp.
+              Aplikasi premium, ebook panduan, template siap pakai, hingga merchandise. Bayar mudah via DANA &amp; QRIS, link produk langsung dikirim ke Email &amp; WhatsApp.
             </p>
 
             {/* CTA Action Buttons */}
@@ -189,7 +188,6 @@ export default async function HomePage() {
           <div className="flex items-end justify-between mb-4 sm:mb-6">
             <div>
               <div className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-emerald-600">
-                <Sparkles className="h-3.5 w-3.5" />
                 <span>Paling Populer</span>
               </div>
               <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">

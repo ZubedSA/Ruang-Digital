@@ -154,14 +154,14 @@ export default function CheckoutPage() {
           })),
           shippingAddress: hasPhysical
             ? {
-                recipientName: newRecipientName.trim() || name.trim(),
-                phone: newPhone.trim() || phone.trim(),
-                street: street.trim(),
-                subdistrict: subdistrict.trim() || null,
-                city: city.trim(),
-                province: province.trim(),
-                postalCode: postalCode.trim(),
-              }
+              recipientName: newRecipientName.trim() || name.trim(),
+              phone: newPhone.trim() || phone.trim(),
+              street: street.trim(),
+              subdistrict: subdistrict.trim() || null,
+              city: city.trim(),
+              province: province.trim(),
+              postalCode: postalCode.trim(),
+            }
             : null,
         }),
       });
@@ -226,7 +226,7 @@ export default function CheckoutPage() {
             </h3>
 
             <div className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-900/50">
-              Checkout langsung tanpa perlu daftar akun! Link download produk digital &amp; status pesanan akan dikirim otomatis ke <strong>Email</strong> dan <strong>WhatsApp</strong> Anda.
+              File atau Link download produk digital &amp; status pesanan akan dikirim otomatis ke <strong>Email</strong> dan <strong>WhatsApp</strong> Anda.
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -349,26 +349,26 @@ export default function CheckoutPage() {
                       required
                       value={province}
                       onChange={(e) => setProvince(e.target.value)}
-                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                        placeholder="DKI Jakarta"
-                      />
-                    </div>
+                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      placeholder="DKI Jakarta"
+                    />
+                  </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                        Kode Pos *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={postalCode}
-                        onChange={(e) => setPostalCode(e.target.value)}
-                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                        placeholder="12190"
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                      Kode Pos *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={postalCode}
+                      onChange={(e) => setPostalCode(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      placeholder="12190"
+                    />
                   </div>
                 </div>
+              </div>
             </div>
           ) : (
             <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 text-xs text-indigo-700 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-300 flex items-center gap-3">
@@ -446,9 +446,8 @@ export default function CheckoutPage() {
                 </div>
                 {couponMsg && (
                   <p
-                    className={`text-[11px] ${
-                      couponMsg.isError ? 'text-rose-600' : 'text-emerald-600 font-semibold'
-                    }`}
+                    className={`text-[11px] ${couponMsg.isError ? 'text-rose-600' : 'text-emerald-600 font-semibold'
+                      }`}
                   >
                     {couponMsg.text}
                   </p>

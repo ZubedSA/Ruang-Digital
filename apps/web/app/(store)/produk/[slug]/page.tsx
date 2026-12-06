@@ -202,7 +202,7 @@ export default async function ProductDetailPage({ params }: Props) {
               <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  <span>Tipe Pengiriman: <strong>Unduhan Instan Langsung</strong></span>
+                  <span>Tipe Pengiriman: <strong>Via Whatsapp dan Email</strong></span>
                 </div>
                 {product.files && product.files.length > 0 && (
                   <div className="flex items-center gap-2">

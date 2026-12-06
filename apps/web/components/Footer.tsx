@@ -15,7 +15,7 @@ export function Footer() {
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-900 dark:text-white">Unduh Instan</h4>
-                <p className="text-[11px] text-slate-500">File digital langsung siap di dashboard</p>
+                <p className="text-[11px] text-slate-500">File digital langsung siap dikirim</p>
               </div>
             </div>
 
@@ -67,7 +67,7 @@ export function Footer() {
               </span>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Platform e-commerce terpercaya untuk produk digital dan fisik. Belanja software, ebook, template, dan merchandise developer dengan mudah dan aman.
+              Platform e-commerce terpercaya untuk produk digital dan fisik. Belanja software, ebook, template, dan merchandise dengan mudah dan aman.
             </p>
           </div>
 

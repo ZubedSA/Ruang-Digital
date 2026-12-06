@@ -37,7 +37,7 @@ export function Navbar({ user }: { user?: { id: string; name: string; role: stri
                 RUANG<span className="text-emerald-600">DIGITAL</span>
               </span>
               <span className="text-[9px] sm:text-[10px] font-semibold tracking-widest text-slate-400 uppercase -mt-0.5">
-                Premium Store
+                Produk yang Baik
               </span>
             </div>
           </Link>
