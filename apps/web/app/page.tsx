@@ -6,7 +6,7 @@ import { ArrowRight, Sparkles, Laptop, BookOpen, Layers, ShoppingBag, ShieldChec
 
 import { getStoreCategories, getStoreFeaturedProducts, getStoreDigitalProducts, getStorePhysicalProducts } from '@/lib/neon';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300; // Cached for 5m and instantly invalidated by revalidatePath('/') on admin changes
 
 export default async function HomePage() {
   let categories: any[] = [];
@@ -15,43 +15,26 @@ export default async function HomePage() {
   let physicalProducts: any[] = [];
 
   try {
-    const [cats, feat, digi, phys] = await Promise.all([
+    const [cats, allActiveProducts] = await Promise.all([
       prisma.category.findMany({
         where: { isActive: true },
         take: 6,
       }),
       prisma.product.findMany({
-        where: { status: 'ACTIVE', isFeatured: true },
+        where: { status: 'ACTIVE' },
         include: { category: true },
         orderBy: { createdAt: 'desc' },
-        take: 4,
-      }),
-      prisma.product.findMany({
-        where: { status: 'ACTIVE', type: 'DIGITAL' },
-        include: { category: true },
-        orderBy: { createdAt: 'desc' },
-        take: 8,
-      }),
-      prisma.product.findMany({
-        where: { status: 'ACTIVE', type: 'PHYSICAL' },
-        include: { category: true },
-        orderBy: { createdAt: 'desc' },
-        take: 8,
+        take: 24,
       }),
     ]);
 
     categories = cats;
-    featuredProducts = feat;
-    digitalProducts = digi;
-    physicalProducts = phys;
+    featuredProducts = allActiveProducts.filter((p) => p.isFeatured).slice(0, 4);
+    digitalProducts = allActiveProducts.filter((p) => p.type === 'DIGITAL').slice(0, 8);
+    physicalProducts = allActiveProducts.filter((p) => p.type === 'PHYSICAL').slice(0, 8);
 
     if (featuredProducts.length === 0) {
-      featuredProducts = await prisma.product.findMany({
-        where: { status: 'ACTIVE' },
-        include: { category: true },
-        orderBy: { createdAt: 'desc' },
-        take: 4,
-      });
+      featuredProducts = allActiveProducts.slice(0, 4);
     }
   } catch (error) {
     console.warn('Prisma query failed in runtime, attempting Neon HTTP API fallback...', error);

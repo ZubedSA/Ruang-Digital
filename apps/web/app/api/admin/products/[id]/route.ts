@@ -96,17 +96,18 @@ export async function PUT(
     }
 
     // Parse numbers & booleans
-    const parsedBasePrice = basePrice !== undefined ? parseInt(basePrice, 10) : existing.basePrice;
-    const parsedDiscountPrice = discountPrice ? parseInt(discountPrice, 10) : null;
-    const parsedStock = type === 'PHYSICAL' ? parseInt(stock || 0, 10) : 0;
-    const parsedWeight = type === 'PHYSICAL' ? parseInt(weightInGrams || 0, 10) : null;
-    const parsedIsFeatured = isFeatured !== undefined ? Boolean(isFeatured) : existing.isFeatured;
     const finalType = type !== undefined ? type : existing.type;
     const finalStatus = status !== undefined ? status : existing.status;
     const finalCategoryId = categoryId !== undefined ? categoryId : existing.categoryId;
+    const finalSku = sku !== undefined ? (sku?.trim() || null) : existing.sku;
+    const parsedBasePrice = basePrice !== undefined ? parseInt(basePrice, 10) : existing.basePrice;
+    const parsedDiscountPrice = discountPrice ? parseInt(discountPrice, 10) : null;
+    const parsedStock = finalType === 'PHYSICAL' ? parseInt(stock || 0, 10) : 0;
+    const parsedWeight = finalType === 'PHYSICAL' ? parseInt(weightInGrams || 0, 10) : null;
+    const parsedIsFeatured = isFeatured !== undefined ? Boolean(isFeatured) : existing.isFeatured;
 
-    // Update Product record in Neon
-    await neonQuery(
+    // Update Product record in Neon and verify row was updated
+    const updatedRows = await neonQuery<any>(
       `UPDATE "Product" SET 
         name = $1,
         slug = $2,
@@ -123,12 +124,13 @@ export async function PUT(
         "weightInGrams" = $13,
         sku = $14,
         "updatedAt" = NOW()
-      WHERE id = $15`,
+      WHERE id = $15
+      RETURNING id`,
       [
         name !== undefined ? name : existing.name,
         finalSlug,
         description !== undefined ? description : existing.description,
-        shortDescription !== undefined ? shortDescription : existing.shortDescription,
+        shortDescription !== undefined ? (shortDescription || null) : existing.shortDescription,
         finalType,
         finalStatus,
         parsedBasePrice,
@@ -138,10 +140,17 @@ export async function PUT(
         parsedIsFeatured,
         parsedStock,
         parsedWeight,
-        sku !== undefined ? sku : existing.sku,
+        finalSku,
         id,
       ]
     );
+
+    if (!updatedRows || updatedRows.length === 0) {
+      return NextResponse.json(
+        { success: false, error: 'Gagal menyimpan perubahan produk ke database (periksa SKU atau data input).' },
+        { status: 500 }
+      );
+    }
 
     // Update Product Images if provided
     if (images !== undefined && Array.isArray(images)) {
@@ -155,56 +164,65 @@ export async function PUT(
       }
     }
 
-    // Update Product File if digital product
-    if (finalType === 'DIGITAL' && fileName && driveFileId) {
-      const existingFiles = await neonQuery<any>(
-        'SELECT id FROM "ProductFile" WHERE "productId" = $1 LIMIT 1',
-        [id]
-      );
-      const fileExt = fileName.split('.').pop() || 'zip';
+    // Update Product File / Digital Link if digital product
+    if (finalType === 'DIGITAL') {
+      const trimmedLink = driveFileId?.trim() || '';
+      if (trimmedLink) {
+        const effectiveName = (fileName || name || existing.name || 'Akses Produk Digital').trim();
+        const existingFiles = await neonQuery<any>(
+          'SELECT id FROM "ProductFile" WHERE "productId" = $1 LIMIT 1',
+          [id]
+        );
+        const fileExt = effectiveName.includes('.') ? (effectiveName.split('.').pop() || 'link') : 'link';
 
-      if (existingFiles && existingFiles.length > 0) {
-        await neonQuery(
-          `UPDATE "ProductFile" SET 
-            "fileName" = $1,
-            "fileType" = $2,
-            "driveFileId" = $3,
-            version = $4,
-            platform = $5,
-            "updatedAt" = NOW()
-          WHERE id = $6`,
-          [
-            fileName,
-            fileExt,
-            driveFileId,
-            fileVersion || '1.0.0',
-            platform || 'All',
-            existingFiles[0].id,
-          ]
-        );
-      } else {
-        const fileId = `file-${id}-${Date.now().toString().slice(-4)}`;
-        await neonQuery(
-          `INSERT INTO "ProductFile" (
-            id, "productId", "fileName", "fileType", "driveFileId", version, platform, "fileSize", "isActive", "createdAt", "updatedAt"
-          ) VALUES (
-            $1, $2, $3, $4, $5, $6, $7, 1048576, true, NOW(), NOW()
-          )`,
-          [
-            fileId,
-            id,
-            fileName,
-            fileExt,
-            driveFileId,
-            fileVersion || '1.0.0',
-            platform || 'All',
-          ]
-        );
+        if (existingFiles && existingFiles.length > 0) {
+          await neonQuery(
+            `UPDATE "ProductFile" SET 
+              "fileName" = $1,
+              "fileType" = $2,
+              "driveFileId" = $3,
+              version = $4,
+              platform = $5,
+              "updatedAt" = NOW()
+            WHERE id = $6`,
+            [
+              effectiveName,
+              fileExt,
+              trimmedLink,
+              fileVersion || '1.0.0',
+              platform || 'All',
+              existingFiles[0].id,
+            ]
+          );
+        } else {
+          const fileId = `file-${id}-${Date.now().toString().slice(-4)}`;
+          await neonQuery(
+            `INSERT INTO "ProductFile" (
+              id, "productId", "fileName", "fileType", "driveFileId", version, platform, "fileSize", "isActive", "createdAt", "updatedAt"
+            ) VALUES (
+              $1, $2, $3, $4, $5, $6, $7, 0, true, NOW(), NOW()
+            )`,
+            [
+              fileId,
+              id,
+              effectiveName,
+              fileExt,
+              trimmedLink,
+              fileVersion || '1.0.0',
+              platform || 'All',
+            ]
+          );
+        }
+      } else if (driveFileId !== undefined) {
+        await neonQuery('DELETE FROM "ProductFile" WHERE "productId" = $1', [id]);
       }
     }
 
     revalidatePath('/');
     revalidatePath('/produk');
+    revalidatePath(`/produk/${existing.slug}`);
+    revalidatePath(`/produk/${finalSlug}`);
+    revalidatePath('/admin/products');
 
     // Return the updated product
     const updatedProduct = await getAdminProductById(id);

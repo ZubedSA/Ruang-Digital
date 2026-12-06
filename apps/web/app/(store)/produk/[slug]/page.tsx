@@ -1,5 +1,6 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
+import { headers } from 'next/headers';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
 import { getStoreProductBySlug } from '@/lib/neon';
@@ -13,6 +14,8 @@ import { Download, Package, ShieldCheck, Zap, Laptop, FileText, CheckCircle2 } f
 interface Props {
   params: { slug: string };
 }
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   let product: any = null;
@@ -31,13 +34,42 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!product) return { title: 'Produk Tidak Ditemukan — Ruang Digital' };
 
+  const headersList = headers();
+  const host = headersList.get('x-forwarded-host') || headersList.get('host') || 'ruang-digital-apps.vercel.app';
+  const proto = headersList.get('x-forwarded-proto') || 'https';
+  const origin = `${proto}://${host}`;
+
+  const rawImage = product.featuredImage || '';
+  const ogImageUrl = /^https?:\/\//i.test(rawImage)
+    ? rawImage
+    : `${origin}/api/og-image/${encodeURIComponent(params.slug)}`;
+
+  const productUrl = `${origin}/produk/${encodeURIComponent(params.slug)}`;
+  const description = product.shortDescription || product.description?.substring(0, 160) || '';
+
   return {
     title: `${product.name} — Ruang Digital`,
-    description: product.shortDescription || product.description?.substring(0, 160) || '',
+    description,
     openGraph: {
+      type: 'website',
+      url: productUrl,
+      siteName: 'Ruang Digital',
       title: product.name,
-      description: product.shortDescription || product.description?.substring(0, 160) || '',
-      images: [{ url: product.featuredImage }],
+      description,
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: product.name,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: product.name,
+      description,
+      images: [ogImageUrl],
     },
   };
 }
