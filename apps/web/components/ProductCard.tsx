@@ -149,7 +149,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         )}
 
         <Link href={`/produk/${product.slug}`} className="mt-1">
-          <h3 className="line-clamp-2 text-xs sm:text-sm font-bold leading-snug text-slate-900 transition-colors group-hover:text-emerald-600 dark:text-white">
+          <h3 className="break-words text-[13px] sm:text-sm font-bold leading-snug text-slate-900 transition-colors group-hover:text-emerald-600 dark:text-white">
             {product.name}
           </h3>
         </Link>

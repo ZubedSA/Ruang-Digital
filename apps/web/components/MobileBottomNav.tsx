@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Compass, ShoppingBag, PackageSearch } from 'lucide-react';
+import { Home, Compass, Briefcase, ShoppingBag, PackageSearch } from 'lucide-react';
 import { useCart } from './CartContext';
 
 export function MobileBottomNav({ user }: { user?: { id: string; name: string } | null }) {
@@ -13,6 +13,7 @@ export function MobileBottomNav({ user }: { user?: { id: string; name: string } 
   const navItems = [
     { label: 'Beranda', href: '/', icon: Home },
     { label: 'Katalog', href: '/produk', icon: Compass },
+    { label: 'Jasa', href: '/jasa', icon: Briefcase },
     { label: 'Keranjang', href: '/cart', icon: ShoppingBag, badge: itemCount > 0 ? itemCount : null },
     { label: 'Pesanan', href: '/cek-pesanan', icon: PackageSearch },
   ];
@@ -20,7 +21,7 @@ export function MobileBottomNav({ user }: { user?: { id: string; name: string } 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 pt-1 md:hidden pointer-events-none">
       <nav className="pointer-events-auto mx-auto max-w-md rounded-2xl border border-slate-200/80 bg-white/85 px-2 py-1.5 shadow-[0_8px_30px_rgb(0,0,0,0.08)] backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/85 dark:shadow-[0_8px_30px_rgb(0,0,0,0.35)]">
-        <div className="grid grid-cols-4 items-center gap-1">
+        <div className="grid grid-cols-5 items-center gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive =

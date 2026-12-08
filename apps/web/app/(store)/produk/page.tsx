@@ -2,7 +2,8 @@ import React from 'react';
 import { prisma } from '@/lib/db';
 import { getStoreCategories, getStoreCatalogProducts } from '@/lib/neon';
 import { ProductCard } from '@/components/ProductCard';
-import { Search, Filter, SlidersHorizontal } from 'lucide-react';
+import { CatalogFilterBar } from './CatalogFilterBar';
+import { Search } from 'lucide-react';
 
 interface SearchParamsProps {
   searchParams: {
@@ -73,9 +74,9 @@ export default async function ProductsCatalogPage({ searchParams }: SearchParams
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Header & Title */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-8 border-b border-slate-200 dark:border-slate-800">
+      <div className="space-y-4 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+          <h1 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white">
             Katalog Produk Ruang Digital
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
@@ -84,53 +85,13 @@ export default async function ProductsCatalogPage({ searchParams }: SearchParams
           </p>
         </div>
 
-        {/* Filter / Sort bar */}
-        <form className="flex flex-wrap items-center gap-3">
-          {q && <input type="hidden" name="q" value={q} />}
-
-          {/* Type filter */}
-          <select
-            name="type"
-            defaultValue={type || ''}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-sm focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
-          >
-            <option value="">Semua Tipe (Digital & Fisik)</option>
-            <option value="DIGITAL">Hanya Digital (Unduhan)</option>
-            <option value="PHYSICAL">Hanya Fisik (Dikirim)</option>
-          </select>
-
-          {/* Category filter */}
-          <select
-            name="cat"
-            defaultValue={cat || ''}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-sm focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
-          >
-            <option value="">Semua Kategori</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.slug}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-
-          {/* Sort order */}
-          <select
-            name="sort"
-            defaultValue={sort || ''}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-sm focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
-          >
-            <option value="">Urutkan: Terbaru</option>
-            <option value="price_asc">Harga: Terendah ke Tertinggi</option>
-            <option value="price_desc">Harga: Tertinggi ke Terendah</option>
-          </select>
-
-          <button
-            type="submit"
-            className="h-10 rounded-xl bg-slate-900 px-4 text-xs font-bold text-white hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 transition-colors shadow-sm"
-          >
-            Terapkan
-          </button>
-        </form>
+        <CatalogFilterBar
+          categories={categories}
+          currentType={type || ''}
+          currentCat={cat || ''}
+          currentSort={sort || ''}
+          currentQuery={q || ''}
+        />
       </div>
 
       {/* Product List */}

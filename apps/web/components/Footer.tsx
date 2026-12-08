@@ -88,6 +88,7 @@ export function Footer() {
               Bantuan & Layanan
             </h4>
             <ul className="space-y-2 text-xs text-slate-500">
+              <li><Link href="/jasa" className="hover:text-emerald-600">Layanan Jasa Custom</Link></li>
               <li><Link href="/cek-pesanan" className="hover:text-emerald-600">Cek Status Pesanan</Link></li>
               <li><Link href="/cek-pesanan" className="hover:text-emerald-600">Unduh Produk Digital</Link></li>
               <li><Link href="/cart" className="hover:text-emerald-600">Keranjang Belanja</Link></li>

@@ -59,6 +59,9 @@ export function Navbar({ user }: { user?: { id: string; name: string; role: stri
             <Link href="/produk?cat=merchandise" className="rounded-md px-3 py-1.5 transition-colors hover:text-emerald-600 hover:bg-slate-50 dark:hover:bg-slate-900">
               Merchandise
             </Link>
+            <Link href="/jasa" className="rounded-md px-3 py-1.5 font-bold text-emerald-600 transition-colors hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-slate-900">
+              Layanan Jasa
+            </Link>
           </nav>
         </div>
 
@@ -161,6 +164,13 @@ export function Navbar({ user }: { user?: { id: string; name: string; role: stri
               className="rounded-lg px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-900"
             >
               Merchandise & Fisik
+            </Link>
+            <Link
+              href="/jasa"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-lg px-3 py-2 text-emerald-600 font-semibold hover:bg-slate-50 dark:hover:bg-slate-900"
+            >
+              Layanan Jasa Custom
             </Link>
             <Link
               href="/cek-pesanan"
