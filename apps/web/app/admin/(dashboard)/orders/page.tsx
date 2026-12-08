@@ -3,6 +3,7 @@ import { prisma } from '@ruang-digital/db';
 import { formatRupiah, formatIndonesianDateTime } from '@ruang-digital/utils';
 import { Truck, Download } from 'lucide-react';
 import { OrderRowAction } from './OrderRowAction';
+import { buildBuyerWhatsAppDeliveryUrl } from '@/lib/notifications';
 
 import { getAdminOrdersList } from '@/lib/neon';
 
@@ -18,6 +19,7 @@ export default async function AdminOrdersPage() {
         items: true,
         shipments: true,
         payments: true,
+        licenses: true,
       },
     });
   } catch (err) {
@@ -130,6 +132,32 @@ export default async function AdminOrdersPage() {
                           currentStatus={ord.status}
                           hasPhysical={(ord.shipments?.length ?? 0) > 0}
                           currentTrackingNumber={shipment?.trackingNumber}
+                          buyerWhatsAppUrl={
+                            ['PAID', 'COMPLETED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(ord.status)
+                              ? buildBuyerWhatsAppDeliveryUrl({
+                                  orderNumber: ord.orderNumber,
+                                  accessToken: ord.accessToken || '',
+                                  customerName: ord.customerName || ord.user?.name || 'Pelanggan',
+                                  customerEmail: ord.customerEmail || ord.user?.email || '',
+                                  customerPhone: ord.customerPhone || ord.user?.phone,
+                                  totalAmount: ord.totalAmount,
+                                  items: (ord.items || []).map((it: any) => ({
+                                    productName: it.productName,
+                                    productType: it.productType,
+                                    quantity: it.quantity,
+                                    price: it.price,
+                                  })),
+                                  licenses: (ord.licenses || []).map((l: any) => ({
+                                    productName:
+                                      (ord.items || []).find((it: any) => it.productId === l.productId)?.productName ||
+                                      'Produk Digital',
+                                    licenseKey: l.licenseKey,
+                                  })),
+                                  hasDigital: (ord.items || []).some((it: any) => it.productType === 'DIGITAL'),
+                                  hasPhysical: (ord.items || []).some((it: any) => it.productType === 'PHYSICAL'),
+                                })
+                              : null
+                          }
                         />
                       </td>
                     </tr>
@@ -208,6 +236,32 @@ export default async function AdminOrdersPage() {
                     currentStatus={ord.status}
                     hasPhysical={(ord.shipments?.length ?? 0) > 0}
                     currentTrackingNumber={shipment?.trackingNumber}
+                    buyerWhatsAppUrl={
+                      ['PAID', 'COMPLETED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(ord.status)
+                        ? buildBuyerWhatsAppDeliveryUrl({
+                            orderNumber: ord.orderNumber,
+                            accessToken: ord.accessToken || '',
+                            customerName: ord.customerName || ord.user?.name || 'Pelanggan',
+                            customerEmail: ord.customerEmail || ord.user?.email || '',
+                            customerPhone: ord.customerPhone || ord.user?.phone,
+                            totalAmount: ord.totalAmount,
+                            items: (ord.items || []).map((it: any) => ({
+                              productName: it.productName,
+                              productType: it.productType,
+                              quantity: it.quantity,
+                              price: it.price,
+                            })),
+                            licenses: (ord.licenses || []).map((l: any) => ({
+                              productName:
+                                (ord.items || []).find((it: any) => it.productId === l.productId)?.productName ||
+                                'Produk Digital',
+                              licenseKey: l.licenseKey,
+                            })),
+                            hasDigital: (ord.items || []).some((it: any) => it.productType === 'DIGITAL'),
+                            hasPhysical: (ord.items || []).some((it: any) => it.productType === 'PHYSICAL'),
+                          })
+                        : null
+                    }
                   />
                 </div>
               </div>

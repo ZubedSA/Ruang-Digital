@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { generateSlug } from '@ruang-digital/utils';
 import { getAdminProductById, neonQuery } from '@/lib/neon';
+import { getAdminSession } from '@/lib/auth';
 
 // GET: Fetch single product details for editing
 export async function GET(
@@ -9,6 +10,10 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
+    const admin = await getAdminSession();
+    if (!admin) {
+      return NextResponse.json({ success: false, error: 'Unauthorized: Akses khusus admin.' }, { status: 401 });
+    }
     const { id } = params;
     const product = await getAdminProductById(id);
 
@@ -35,6 +40,10 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
+    const admin = await getAdminSession();
+    if (!admin) {
+      return NextResponse.json({ success: false, error: 'Unauthorized: Akses khusus admin.' }, { status: 401 });
+    }
     const { id } = params;
     const body = await req.json();
     const {
@@ -242,6 +251,10 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    const admin = await getAdminSession();
+    if (!admin) {
+      return NextResponse.json({ success: false, error: 'Unauthorized: Akses khusus admin.' }, { status: 401 });
+    }
     const { id } = params;
 
     const existingRows = await neonQuery<any>(

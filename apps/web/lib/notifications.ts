@@ -49,8 +49,46 @@ export function normalizeWhatsAppNumber(phone?: string | null): string | null {
 /**
  * Build the secure guest order access URL
  */
-export function buildOrderAccessUrl(orderNumber: string, accessToken: string): string {
-  return `${APP_URL.replace(/\/$/, '')}/order/${orderNumber}?access=${encodeURIComponent(accessToken)}`;
+export function buildOrderAccessUrl(orderNumber: string, accessToken: string, originOverride?: string): string {
+  const base = (originOverride || APP_URL).replace(/\/$/, '');
+  return `${base}/order/${orderNumber}?access=${encodeURIComponent(accessToken)}`;
+}
+
+/**
+ * Build a 1-click wa.me link for Admin to send product access & license keys directly to the buyer's WhatsApp
+ */
+export function buildBuyerWhatsAppDeliveryUrl(
+  payload: OrderDeliveryPayload,
+  originOverride?: string
+): string | null {
+  const target = normalizeWhatsAppNumber(payload.customerPhone);
+  if (!target) return null;
+
+  const accessUrl = buildOrderAccessUrl(payload.orderNumber, payload.accessToken, originOverride);
+  const itemLines = payload.items
+    .map((it) => `• ${it.productName} (×${it.quantity})`)
+    .join('\n');
+
+  const licenseLines =
+    payload.licenses.length > 0
+      ? `\n\n*License Key Anda:*\n${payload.licenses
+          .map((l) => `• ${l.productName ? `${l.productName}: ` : ''}${l.licenseKey}`)
+          .join('\n')}`
+      : '';
+
+  const message =
+    `Halo *${payload.customerName}*,\n` +
+    `Pembayaran pesanan *${payload.orderNumber}* sebesar *${formatRupiah(payload.totalAmount)}* sudah kami konfirmasi lunas! ✅\n\n` +
+    `*Detail Produk:*\n${itemLines}` +
+    licenseLines +
+    `\n\n${
+      payload.hasDigital
+        ? '📥 *Link Akses & Unduh Produk Digital:*'
+        : '📦 *Link Detail & Pelacakan Pesanan:*'
+    }\n${accessUrl}\n\n` +
+    `Terima kasih telah berbelanja di *Ruang Digital*!`;
+
+  return `https://wa.me/${target}?text=${encodeURIComponent(message)}`;
 }
 
 async function sendEmailNotification(payload: OrderDeliveryPayload, accessUrl: string): Promise<boolean> {

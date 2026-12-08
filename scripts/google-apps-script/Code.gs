@@ -118,6 +118,28 @@ function doPost(e) {
       return responseJSON({ success: true, message: "File berhasil dihapus." });
     }
 
+    // -------------------------------------------------------------
+    // 4. ACTION: SEND_EMAIL (Kirim Email Notifikasi & Akses Produk via Gmail)
+    // -------------------------------------------------------------
+    else if (action === "send_email") {
+      var to = data.to;
+      var subject = data.subject;
+      var html = data.html;
+
+      if (!to || !subject || !html) {
+        return responseJSON({ success: false, error: "to, subject, dan html wajib diisi." });
+      }
+
+      MailApp.sendEmail({
+        to: to,
+        subject: subject,
+        htmlBody: html,
+        name: "Ruang Digital"
+      });
+
+      return responseJSON({ success: true, message: "Email berhasil dikirim ke " + to });
+    }
+
     else {
       return responseJSON({ success: false, error: "Aksi tidak dikenal: " + action });
     }

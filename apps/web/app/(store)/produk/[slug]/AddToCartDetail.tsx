@@ -39,8 +39,9 @@ export function AddToCartDetail({ product }: { product: any }) {
   };
 
   const handleBuyNow = () => {
+    if (isOutOfStock) return;
     handleAddToCart();
-    router.push('/cart');
+    router.push('/checkout');
   };
 
   return (

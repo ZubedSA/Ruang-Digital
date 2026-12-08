@@ -2,9 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { generateSlug } from '@ruang-digital/utils';
 import { getAdminProductsList, neonQuery } from '@/lib/neon';
+import { getAdminSession } from '@/lib/auth';
 
 export async function GET() {
   try {
+    const admin = await getAdminSession();
+    if (!admin) {
+      return NextResponse.json({ error: 'Unauthorized: Akses khusus admin.' }, { status: 401 });
+    }
     const products = await getAdminProductsList();
     return NextResponse.json({ success: true, data: products });
   } catch (error: any) {
@@ -18,6 +23,10 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const admin = await getAdminSession();
+    if (!admin) {
+      return NextResponse.json({ error: 'Unauthorized: Akses khusus admin.' }, { status: 401 });
+    }
     const body = await req.json();
     const {
       name,

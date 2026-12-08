@@ -259,7 +259,8 @@ export async function getAdminOrdersList() {
       json_build_object('id', u.id, 'name', u.name, 'email', u.email) as user,
       COALESCE((SELECT json_agg(row_to_json(oi)) FROM "OrderItem" oi WHERE oi."orderId" = o.id), '[]'::json) as items,
       COALESCE((SELECT json_agg(row_to_json(s)) FROM "Shipment" s WHERE s."orderId" = o.id), '[]'::json) as shipments,
-      COALESCE((SELECT json_agg(row_to_json(pm)) FROM "Payment" pm WHERE pm."orderId" = o.id), '[]'::json) as payments
+      COALESCE((SELECT json_agg(row_to_json(pm)) FROM "Payment" pm WHERE pm."orderId" = o.id), '[]'::json) as payments,
+      COALESCE((SELECT json_agg(row_to_json(pl)) FROM "ProductLicense" pl WHERE pl."orderId" = o.id), '[]'::json) as licenses
     FROM "Order" o
     LEFT JOIN "User" u ON o."userId" = u.id
     ORDER BY o."createdAt" DESC

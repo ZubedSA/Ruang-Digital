@@ -73,24 +73,13 @@ export async function POST(
         );
       }
 
-      const isSeedAdmin = email.toLowerCase().trim() === 'admin@ruangdigital.com';
-      const isMatch =
-        verifyPassword(password, user.passwordHash) ||
-        (isSeedAdmin && (password === 'Admin123!' || password === 'Admin123' || password === 'admin123' || password === '12345678'));
+      const isMatch = verifyPassword(password, user.passwordHash);
 
       if (!isMatch) {
         return NextResponse.json(
           { success: false, error: 'Email atau kata sandi tidak cocok.' },
           { status: 401 }
         );
-      }
-
-      // Auto-update to plain text
-      if (user.passwordHash !== password) {
-        neonQuery(
-          'UPDATE "User" SET "passwordHash" = $1 WHERE id = $2',
-          [password, user.id]
-        ).catch(() => {});
       }
 
       await setUserSession({

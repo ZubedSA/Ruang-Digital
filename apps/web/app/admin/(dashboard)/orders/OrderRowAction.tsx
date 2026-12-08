@@ -2,18 +2,20 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Truck, X, CheckCircle2 } from 'lucide-react';
+import { Truck, X, CheckCircle2, MessageCircle } from 'lucide-react';
 
 export function OrderRowAction({
   orderId,
   currentStatus,
   hasPhysical,
   currentTrackingNumber,
+  buyerWhatsAppUrl,
 }: {
   orderId: string;
   currentStatus: string;
   hasPhysical: boolean;
   currentTrackingNumber?: string | null;
+  buyerWhatsAppUrl?: string | null;
 }) {
   const router = useRouter();
   const [openModal, setOpenModal] = useState(false);
@@ -21,6 +23,7 @@ export function OrderRowAction({
   const [trackingNumber, setTrackingNumber] = useState(currentTrackingNumber || '');
   const [courier, setCourier] = useState('JNE');
   const [loading, setLoading] = useState(false);
+  const [liveWaUrl, setLiveWaUrl] = useState<string | null>(buyerWhatsAppUrl || null);
 
   const handleUpdate = async () => {
     setLoading(true);
@@ -63,10 +66,13 @@ export function OrderRowAction({
         }),
       });
 
+      const data = await res.json();
       if (res.ok) {
+        if (data.buyerWhatsAppUrl) {
+          setLiveWaUrl(data.buyerWhatsAppUrl);
+        }
         router.refresh();
       } else {
-        const data = await res.json();
         alert(data.error || 'Gagal mengonfirmasi pembayaran.');
       }
     } catch (e) {
@@ -89,6 +95,18 @@ export function OrderRowAction({
           <CheckCircle2 className="h-3.5 w-3.5" />
           <span>{loading ? '...' : 'Konfirmasi Lunas'}</span>
         </button>
+      )}
+      {(liveWaUrl || buyerWhatsAppUrl) && (
+        <a
+          href={liveWaUrl || buyerWhatsAppUrl || '#'}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-400"
+          title="Kirim Link Akses & License Key ke WhatsApp Pembeli"
+        >
+          <MessageCircle className="h-3.5 w-3.5" />
+          <span>Kirim WA</span>
+        </a>
       )}
       <button
         onClick={() => setOpenModal(true)}
