@@ -223,11 +223,11 @@ export async function PATCH(
       `UPDATE "PdfAsset" SET
         "conversionStatus" = COALESCE($1::"PdfConversionStatus", "conversionStatus"),
         "conversionError" = CASE WHEN $2::boolean THEN $3 ELSE "conversionError" END,
-        "pageCount" = COALESCE($4, "pageCount"),
-        "convertedPages" = COALESCE($5, "convertedPages"),
-        "resolutionWidth" = COALESCE($6, "resolutionWidth"),
-        "resolutionHeight" = COALESCE($7, "resolutionHeight"),
-        "lastConvertedAt" = CASE WHEN $1 = 'COMPLETED' THEN NOW() ELSE "lastConvertedAt" END,
+        "pageCount" = COALESCE($4::int, "pageCount"),
+        "convertedPages" = COALESCE($5::int, "convertedPages"),
+        "resolutionWidth" = COALESCE($6::int, "resolutionWidth"),
+        "resolutionHeight" = COALESCE($7::int, "resolutionHeight"),
+        "lastConvertedAt" = CASE WHEN $1::text = 'COMPLETED' THEN NOW() ELSE "lastConvertedAt" END,
         "updatedAt" = NOW()
       WHERE "productId" = $8
       RETURNING id, "productId", "originalFileName", "originalFileSize", "storageProvider",

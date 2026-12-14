@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getAdminSession } from '@/lib/auth';
 import { neonQuery } from '@/lib/neon';
 
@@ -67,17 +68,25 @@ export async function POST(
 
     await neonQuery(
       `UPDATE "PdfAsset" SET
-        "convertedPages" = $1,
-        "pageCount" = GREATEST("pageCount", COALESCE($2, $1)),
-        "resolutionWidth" = COALESCE($3, "resolutionWidth"),
-        "resolutionHeight" = COALESCE($4, "resolutionHeight"),
+        "convertedPages" = $1::int,
+        "pageCount" = GREATEST("pageCount", COALESCE($2::int, $1::int)),
+        "resolutionWidth" = COALESCE($3::int, "resolutionWidth"),
+        "resolutionHeight" = COALESCE($4::int, "resolutionHeight"),
         "conversionStatus" = $5::"PdfConversionStatus",
         "conversionError" = NULL,
-        "lastConvertedAt" = CASE WHEN $5 = 'COMPLETED' THEN NOW() ELSE "lastConvertedAt" END,
+        "lastConvertedAt" = CASE WHEN $5::text = 'COMPLETED' THEN NOW() ELSE "lastConvertedAt" END,
         "updatedAt" = NOW()
       WHERE id = $6`,
       [convertedPages, totalPages ? parseInt(totalPages, 10) : null, parsedW, parsedH, nextStatus, asset.id]
     );
+
+    if (isLastPage) {
+      const prodRows = await neonQuery<any>('SELECT slug FROM "Product" WHERE id = $1 LIMIT 1', [productId]);
+      if (prodRows[0]?.slug) {
+        revalidatePath(`/produk/${prodRows[0].slug}`);
+        revalidatePath(`/baca/${prodRows[0].slug}`);
+      }
+    }
 
     return NextResponse.json({
       success: true,
