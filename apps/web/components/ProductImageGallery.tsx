@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Download, Package, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
+import { Download, Package, ChevronLeft, ChevronRight, ZoomIn, X } from 'lucide-react';
 
 interface ProductImageGalleryProps {
   featuredImage: string;
@@ -59,8 +59,8 @@ export function ProductImageGallery({
     <div className="space-y-3 select-none">
       {/* Main Image Container */}
       <div
-        onClick={() => setIsZoomed(!isZoomed)}
-        className="group relative aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-2xl border border-slate-200 bg-slate-900/5 dark:border-slate-800 dark:bg-slate-950 shadow-sm"
+        onClick={() => setIsZoomed(true)}
+        className="group relative flex aspect-[4/3] w-full cursor-zoom-in items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900 shadow-sm"
       >
         <img
           src={currentImage}
@@ -68,9 +68,7 @@ export function ProductImageGallery({
           onError={() => {
             setBrokenImages((prev) => ({ ...prev, [rawImage]: true }));
           }}
-          className={`h-full w-full object-cover object-center transition-all duration-300 ${
-            isZoomed ? 'scale-125 cursor-zoom-out' : 'group-hover:scale-105'
-          }`}
+          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
         />
 
         {/* Tipe Badge (Digital / Fisik) */}
@@ -94,8 +92,9 @@ export function ProductImageGallery({
         )}
 
         {/* Zoom Hint Icon */}
-        <div className="absolute bottom-4 right-4 z-10 hidden sm:flex h-7 w-7 items-center justify-center rounded-lg bg-black/50 text-white/80 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity">
-          <ZoomIn className="h-4 w-4" />
+        <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5 rounded-lg bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+          <ZoomIn className="h-3.5 w-3.5" />
+          <span>Lihat Penuh</span>
         </div>
 
         {/* Navigation Arrows */}
@@ -146,11 +145,65 @@ export function ProductImageGallery({
                   onError={() => {
                     setBrokenImages((prev) => ({ ...prev, [url]: true }));
                   }}
-                  className="h-full w-full object-cover object-center"
+                  className="h-full w-full object-contain bg-slate-100 dark:bg-slate-800"
                 />
               </button>
             );
           })}
+        </div>
+      )}
+
+      {/* Fullscreen Lightbox Modal (Original Uncropped Size) */}
+      {isZoomed && (
+        <div
+          onClick={() => setIsZoomed(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+        >
+          <button
+            type="button"
+            onClick={() => setIsZoomed(false)}
+            aria-label="Tutup pratinjau"
+            className="absolute top-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
+          >
+            <X className="h-5 w-5" />
+          </button>
+
+          {allImageUrls.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={handlePrev}
+                aria-label="Foto Sebelumnya"
+                className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
+              >
+                <ChevronLeft className="h-6 w-6" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label="Foto Selanjutnya"
+                className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
+              >
+                <ChevronRight className="h-6 w-6" />
+              </button>
+            </>
+          )}
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex max-h-[90vh] max-w-[95vw] flex-col items-center justify-center"
+          >
+            <img
+              src={currentImage}
+              alt={`${productName} - Ukuran Asli`}
+              className="max-h-[85vh] max-w-full w-auto h-auto rounded-xl object-contain shadow-2xl"
+            />
+            {allImageUrls.length > 1 && (
+              <span className="mt-3 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
+                {activeIndex + 1} / {allImageUrls.length}
+              </span>
+            )}
+          </div>
         </div>
       )}
     </div>

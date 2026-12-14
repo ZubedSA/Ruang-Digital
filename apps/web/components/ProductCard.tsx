@@ -87,13 +87,13 @@ export function ProductCard({ product }: { product: ProductCardData }) {
       {/* Product Image & Badges */}
       <Link
         href={`/produk/${product.slug}`}
-        className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800"
+        className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-slate-100/80 dark:bg-slate-800/80"
       >
         <img
           src={imgSrc}
           alt={product.name}
           onError={() => setImgSrc(defaultPlaceholder)}
-          className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+          className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
         />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/25 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
@@ -128,11 +128,10 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           <button
             type="button"
             onClick={handleWishlistToggle}
-            className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full backdrop-blur-md shadow-sm transition-all active:scale-90 ${
-              isWishlisted
+            className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full backdrop-blur-md shadow-sm transition-all active:scale-90 ${isWishlisted
                 ? 'bg-rose-500 text-white'
                 : 'bg-white/85 text-slate-700 hover:bg-white hover:text-rose-500 dark:bg-slate-900/85 dark:text-slate-300'
-            }`}
+              }`}
             title={isWishlisted ? 'Hapus dari Favorit' : 'Simpan ke Favorit'}
           >
             <Heart className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${isWishlisted ? 'fill-current text-white' : ''}`} />
@@ -176,11 +175,10 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           <button
             type="button"
             onClick={handleQuickAdd}
-            className={`flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl transition-all active:scale-90 ${
-              justAdded
+            className={`flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl transition-all active:scale-90 ${justAdded
                 ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
                 : 'bg-slate-100 text-slate-700 hover:bg-emerald-600 hover:text-white dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-emerald-600'
-            }`}
+              }`}
             title="Tambah ke Keranjang"
           >
             {justAdded ? <Check className="h-4 w-4" /> : <ShoppingCart className="h-4 w-4" />}
