@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { Download, Package, ArrowLeft, Save, AlertCircle, Trash2, CheckCircle2, ExternalLink, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { MultiImageUploader } from '@/components/MultiImageUploader';
+import { AdminPdfManager } from '@/components/AdminPdfManager';
 
 export default function EditProductPage() {
   const router = useRouter();
@@ -426,6 +427,7 @@ export default function EditProductPage() {
 
         {/* Conditional Specification Box */}
         {type === 'DIGITAL' ? (
+          <div className="space-y-6">
           <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-6 space-y-4 dark:border-indigo-900 dark:bg-indigo-950/30">
             <h3 className="text-sm font-bold text-indigo-900 dark:text-indigo-300 border-b border-indigo-200 dark:border-indigo-900/60 pb-2 flex items-center gap-2">
               <LinkIcon className="h-4 w-4" />
@@ -475,6 +477,8 @@ export default function EditProductPage() {
                 />
               </div>
             </div>
+          </div>
+          {productId && <AdminPdfManager productId={productId} productSlug={slug} />}
           </div>
         ) : (
           <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-6 space-y-4 dark:border-amber-900 dark:bg-amber-950/40">

@@ -67,6 +67,13 @@ enum DiscountType {
   FIXED
 }
 
+enum PdfConversionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
 // ==========================================
 // USER & ADDRESS
 // ==========================================
@@ -171,6 +178,7 @@ model Product {
   reviews          Review[]
   wishlists        Wishlist[]
   downloads        Download[]
+  pdfAsset         PdfAsset?
 
   @@index([slug])
   @@index([categoryId])
@@ -505,4 +513,52 @@ model AuditLog {
   @@index([userId])
   @@index([action])
   @@index([entity])
+}
+
+// ==========================================
+// PDF READER ASSETS (PRIVATE ORIGINAL + WEBP PAGES)
+// ==========================================
+
+model PdfAsset {
+  id                  String              @id @default(cuid())
+  productId           String              @unique
+  originalFileName    String
+  originalFileSize    Int                 @default(0)
+  originalMimeType    String              @default("application/pdf")
+  storageProvider     String              @default("gdrive")
+  originalStorageKey  String
+  pagesStoragePrefix  String?
+  pageCount           Int                 @default(0)
+  convertedPages      Int                 @default(0)
+  resolutionWidth     Int?
+  resolutionHeight    Int?
+  conversionStatus    PdfConversionStatus @default(PENDING)
+  conversionError     String?             @db.Text
+  lastConvertedAt     DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  product             Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  pages               PdfPage[]
+
+  @@index([productId])
+  @@index([conversionStatus])
+}
+
+model PdfPage {
+  id          String   @id @default(cuid())
+  pdfAssetId  String
+  pageNumber  Int
+  mimeType    String   @default("image/webp")
+  imageData   String   @db.Text
+  storageKey  String?
+  width       Int?
+  height      Int?
+  fileSize    Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  pdfAsset    PdfAsset @relation(fields: [pdfAssetId], references: [id], onDelete: Cascade)
+
+  @@unique([pdfAssetId, pageNumber])
+  @@index([pdfAssetId])
 }

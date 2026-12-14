@@ -14,7 +14,10 @@ interface StorefrontShellProps {
 
 export function StorefrontShell({ user, children }: StorefrontShellProps) {
   const pathname = usePathname();
-  const isAdminRoute = pathname?.startsWith('/admin') || pathname?.startsWith('/in-admin');
+  const isAdminRoute =
+    pathname?.startsWith('/admin') ||
+    pathname?.startsWith('/in-admin') ||
+    pathname?.startsWith('/baca/');
 
   if (isAdminRoute) {
     return <>{children}</>;

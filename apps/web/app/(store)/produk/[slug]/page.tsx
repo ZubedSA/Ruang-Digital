@@ -5,11 +5,12 @@ import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
 import { getStoreProductBySlug } from '@/lib/neon';
 import { formatRupiah, formatFileSize } from '@ruang-digital/utils';
+import { neonQuery } from '@/lib/neon';
 import { AddToCartDetail } from './AddToCartDetail';
 import { ProductReviews } from '@/components/ProductReviews';
 import { ProductImageGallery } from '@/components/ProductImageGallery';
 import { ShareProductButton } from '@/components/ShareProductButton';
-import { Download, Package, ShieldCheck, Zap, Laptop, FileText, CheckCircle2 } from 'lucide-react';
+import { Download, Package, ShieldCheck, Zap, Laptop, FileText, CheckCircle2, BookOpen } from 'lucide-react';
 
 interface Props {
   params: { slug: string };
@@ -98,6 +99,18 @@ export default async function ProductDetailPage({ params }: Props) {
 
   if (!product) notFound();
 
+  // Check safe PDF Reader metadata (NEVER queries originalStorageKey!)
+  const pdfRows = await neonQuery<any>(
+    `SELECT "pageCount", "convertedPages", "conversionStatus", "originalFileSize"
+     FROM "PdfAsset"
+     WHERE "productId" = $1
+     LIMIT 1`,
+    [product.id]
+  );
+  const pdfMeta = pdfRows[0] || null;
+  const canReadPdfFree =
+    pdfMeta && pdfMeta.conversionStatus === 'COMPLETED' && (pdfMeta.convertedPages || 0) > 0;
+
   const isDigital = product.type === 'DIGITAL';
   const effectivePrice = product.discountPrice ?? product.basePrice;
   const hasDiscount = product.discountPrice && product.discountPrice < product.basePrice;
@@ -183,6 +196,17 @@ export default async function ProductDetailPage({ params }: Props) {
 
           {/* Interactive Client Add to Cart Box with Variants */}
           <AddToCartDetail product={product} />
+
+          {/* Free Online PDF Reader CTA */}
+          {canReadPdfFree && (
+            <a
+              href={`/baca/${product.slug}`}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 px-5 py-3 text-sm font-bold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-300 transition-colors"
+            >
+              <BookOpen className="h-4 w-4" />
+              <span>Baca Gratis Online ({pdfMeta.pageCount || pdfMeta.convertedPages} Halaman PDF)</span>
+            </a>
+          )}
 
           {/* Share Product Box */}
           <ShareProductButton

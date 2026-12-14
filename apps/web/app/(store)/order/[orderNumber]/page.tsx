@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
+import { neonQuery } from '@/lib/neon';
 import {
   formatRupiah,
   formatIndonesianDateTime,
@@ -17,6 +18,7 @@ import {
   Key,
   Mail,
   MessageCircle,
+  BookOpen,
 } from 'lucide-react';
 import { PaymentActionBox } from './PaymentActionBox';
 
@@ -91,6 +93,30 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
   const hasPhysical = order.items.some((it) => it.productType === 'PHYSICAL');
   const customerEmail = order.customerEmail || order.user?.email || '';
   const customerPhone = order.customerPhone || order.user?.phone || '';
+
+  // Load safe PDF asset metadata for ordered products (never exposes originalStorageKey)
+  const pdfAssetMap = new Map<string, { pageCount: number; conversionStatus: string }>();
+  if (isPaid && hasDigital) {
+    try {
+      const productIds = order.items.map((it) => it.productId);
+      if (productIds.length > 0) {
+        const pdfRows = await neonQuery<any>(
+          `SELECT "productId", "pageCount", "convertedPages", "conversionStatus"
+           FROM "PdfAsset"
+           WHERE "productId" = ANY($1::text[])`,
+          [productIds]
+        );
+        for (const r of pdfRows) {
+          pdfAssetMap.set(r.productId, {
+            pageCount: r.pageCount || r.convertedPages || 0,
+            conversionStatus: r.conversionStatus,
+          });
+        }
+      }
+    } catch (err) {
+      console.warn('Order PDF asset meta check warning:', err);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
@@ -203,6 +229,10 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
               .filter((it) => it.productType === 'DIGITAL')
               .map((item) => {
                 const files = item.product?.files || [];
+                const pdfMeta = pdfAssetMap.get(item.productId);
+                const productSlug = item.product?.slug || '';
+                const accessParam = encodeURIComponent(order.accessToken || '');
+                const orderParam = encodeURIComponent(order.orderNumber);
                 return (
                   <div
                     key={item.id}
@@ -211,7 +241,27 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
                     <p className="text-sm font-bold text-slate-900 dark:text-white">
                       {item.productName}
                     </p>
-                    {files.length === 0 ? (
+                    {pdfMeta && productSlug && (
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href={`/api/pdf-reader/${encodeURIComponent(productSlug)}/download?order=${orderParam}&access=${accessParam}`}
+                          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Unduh PDF Asli</span>
+                        </a>
+                        {pdfMeta.conversionStatus === 'COMPLETED' && pdfMeta.pageCount > 0 && (
+                          <a
+                            href={`/baca/${encodeURIComponent(productSlug)}?order=${orderParam}&access=${accessParam}`}
+                            className="inline-flex items-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 transition-colors"
+                          >
+                            <BookOpen className="h-3.5 w-3.5" />
+                            <span>Baca Online ({pdfMeta.pageCount} Hal.)</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
+                    {files.length === 0 && !pdfMeta ? (
                       <p className="text-xs text-slate-500">
                         File digital sedang disiapkan atau telah dikirimkan ke Email &amp; WhatsApp Anda.
                       </p>
