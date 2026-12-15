@@ -112,7 +112,7 @@ export function PdfReaderClient({
         ctx.save();
         const fontSize = Math.max(20, Math.round(canvas.width / 34));
         ctx.font = `700 ${fontSize}px "Open Sans", Arial, sans-serif`;
-        ctx.fillStyle = 'rgba(16, 118, 25, 0.14)';
+        ctx.fillStyle = 'rgba(16, 118, 25, 0.06)';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 

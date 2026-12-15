@@ -17,9 +17,15 @@ export default async function AdminDashboardOverview() {
   let lowStockProducts: any[] = [];
   let recentOrders: any[] = [];
   let todayVisitors = 0;
+  let yesterdayVisitors = 0;
+  let previousVisitors = 0;
   let totalUniqueVisitors = 0;
+  let todayProductViews = 0;
+  let yesterdayProductViews = 0;
+  let previousProductViews = 0;
   let totalProductViews = 0;
   let topViewedProducts: any[] = [];
+  let dailyHistory: { date: string; siteVisits: number; productViews: number }[] = [];
 
   try {
     const [
@@ -76,26 +82,83 @@ export default async function AdminDashboardOverview() {
     }
   }
 
-  // Load anonymous visitor & product view analytics
+  // Load anonymous visitor & product view analytics (Today, Yesterday, Previous)
   try {
-    const now = new Date();
-    const todayWib = new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const [todayRows, totalVisRows, totalViewRows, topProdRows] = await Promise.all([
-      neonQuery<{ count: number }>('SELECT count(*)::int as count FROM "SiteVisit" WHERE "visitDate" = $1', [todayWib]),
-      neonQuery<{ count: number }>('SELECT count(DISTINCT "visitorId")::int as count FROM "SiteVisit"'),
-      neonQuery<{ total: number }>('SELECT COALESCE(SUM("viewCount"), 0)::int as total FROM "Product"'),
-      neonQuery<any>(
-        `SELECT id, name, slug, COALESCE("viewCount", 0)::int as "viewCount"
-         FROM "Product"
-         WHERE status = 'ACTIVE'
-         ORDER BY COALESCE("viewCount", 0) DESC, "createdAt" DESC
-         LIMIT 5`
-      ),
-    ]);
-    todayVisitors = todayRows[0]?.count || 0;
+    const nowWibMs = Date.now() + 7 * 60 * 60 * 1000;
+    const todayWib = new Date(nowWibMs).toISOString().slice(0, 10);
+    const yesterdayWib = new Date(nowWibMs - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const sevenDaysAgoWib = new Date(nowWibMs - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+    const [siteBreakdown, totalVisRows, prodBreakdown, totalViewRows, topProdRows, siteHistoryRows, prodHistoryRows] =
+      await Promise.all([
+        neonQuery<{ today: number; yesterday: number; previous: number }>(
+          `SELECT
+            COUNT(*) FILTER (WHERE "visitDate" = $1)::int as today,
+            COUNT(*) FILTER (WHERE "visitDate" = $2)::int as yesterday,
+            COUNT(*) FILTER (WHERE "visitDate" < $2)::int as previous
+           FROM "SiteVisit"`,
+          [todayWib, yesterdayWib]
+        ),
+        neonQuery<{ count: number }>('SELECT count(DISTINCT "visitorId")::int as count FROM "SiteVisit"'),
+        neonQuery<{ today: number; yesterday: number; previous: number }>(
+          `SELECT
+            COUNT(*) FILTER (WHERE "viewDate" = $1)::int as today,
+            COUNT(*) FILTER (WHERE "viewDate" = $2)::int as yesterday,
+            COUNT(*) FILTER (WHERE "viewDate" < $2)::int as previous
+           FROM "ProductView"`,
+          [todayWib, yesterdayWib]
+        ),
+        neonQuery<{ total: number }>('SELECT COALESCE(SUM("viewCount"), 0)::int as total FROM "Product"'),
+        neonQuery<any>(
+          `SELECT p.id, p.name, p.slug, COALESCE(p."viewCount", 0)::int as "viewCount",
+            (SELECT COUNT(*)::int FROM "ProductView" pv WHERE pv."productId" = p.id AND pv."viewDate" = $1) as "todayViews",
+            (SELECT COUNT(*)::int FROM "ProductView" pv WHERE pv."productId" = p.id AND pv."viewDate" = $2) as "yesterdayViews"
+           FROM "Product" p
+           WHERE p.status = 'ACTIVE'
+           ORDER BY COALESCE(p."viewCount", 0) DESC, p."createdAt" DESC
+           LIMIT 5`,
+          [todayWib, yesterdayWib]
+        ),
+        neonQuery<{ date: string; count: number }>(
+          `SELECT "visitDate" as date, COUNT(*)::int as count
+           FROM "SiteVisit"
+           WHERE "visitDate" >= $1
+           GROUP BY "visitDate"
+           ORDER BY "visitDate" DESC`,
+          [sevenDaysAgoWib]
+        ),
+        neonQuery<{ date: string; count: number }>(
+          `SELECT "viewDate" as date, COUNT(*)::int as count
+           FROM "ProductView"
+           WHERE "viewDate" >= $1
+           GROUP BY "viewDate"
+           ORDER BY "viewDate" DESC`,
+          [sevenDaysAgoWib]
+        ),
+      ]);
+
+    todayVisitors = siteBreakdown[0]?.today || 0;
+    yesterdayVisitors = siteBreakdown[0]?.yesterday || 0;
+    previousVisitors = siteBreakdown[0]?.previous || 0;
     totalUniqueVisitors = totalVisRows[0]?.count || 0;
+
+    todayProductViews = prodBreakdown[0]?.today || 0;
+    yesterdayProductViews = prodBreakdown[0]?.yesterday || 0;
+    previousProductViews = prodBreakdown[0]?.previous || 0;
     totalProductViews = totalViewRows[0]?.total || 0;
     topViewedProducts = topProdRows || [];
+
+    const siteMap = new Map(siteHistoryRows.map((r) => [r.date, r.count]));
+    const prodMap = new Map(prodHistoryRows.map((r) => [r.date, r.count]));
+    const dates: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      dates.push(new Date(nowWibMs - i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+    }
+    dailyHistory = dates.map((d) => ({
+      date: d,
+      siteVisits: siteMap.get(d) || 0,
+      productViews: prodMap.get(d) || 0,
+    }));
   } catch (analyticsErr) {
     console.warn('Admin analytics query warning:', analyticsErr);
   }
@@ -161,37 +224,63 @@ export default async function AdminDashboardOverview() {
         </div>
       </div>
 
-      {/* Visitor & Product View Analytics Row */}
+      {/* Visitor & Product View Analytics Row (Today, Yesterday, Previous) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
-        <div className="lg:col-span-5 grid grid-cols-3 gap-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-1.5">
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-[10px] font-semibold">Hari Ini</span>
-              <Globe className="h-3.5 w-3.5 text-emerald-600" />
-            </div>
-            <p className="text-lg md:text-2xl font-black text-slate-900 dark:text-white">{todayVisitors}</p>
-            <p className="text-[10px] text-slate-400">Pengunjung web</p>
+        {/* Website Visitors Breakdown */}
+        <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs md:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Globe className="h-4 w-4 text-emerald-600" />
+              <span>Pengunjung Website</span>
+            </h2>
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              Total Unik: <strong className="text-slate-900 dark:text-white">{totalUniqueVisitors}</strong>
+            </span>
           </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-1.5">
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-[10px] font-semibold">Total Unik</span>
-              <Users className="h-3.5 w-3.5 text-sky-600" />
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+              <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">Hari Ini</p>
+              <p className="text-lg md:text-2xl font-black text-slate-900 dark:text-white mt-0.5">{todayVisitors}</p>
             </div>
-            <p className="text-lg md:text-2xl font-black text-slate-900 dark:text-white">{totalUniqueVisitors}</p>
-            <p className="text-[10px] text-slate-400">Pengunjung web</p>
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-1.5">
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-[10px] font-semibold">View Produk</span>
-              <Eye className="h-3.5 w-3.5 text-indigo-600" />
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Kemarin</p>
+              <p className="text-lg md:text-2xl font-black text-slate-900 dark:text-white mt-0.5">{yesterdayVisitors}</p>
             </div>
-            <p className="text-lg md:text-2xl font-black text-slate-900 dark:text-white">{totalProductViews}</p>
-            <p className="text-[10px] text-slate-400">Total dilihat</p>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Sebelumnya</p>
+              <p className="text-lg md:text-2xl font-black text-slate-900 dark:text-white mt-0.5">{previousVisitors}</p>
+            </div>
           </div>
         </div>
 
+        {/* Product Views Breakdown */}
+        <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs md:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Eye className="h-4 w-4 text-indigo-600" />
+              <span>Produk Dilihat</span>
+            </h2>
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              Total: <strong className="text-slate-900 dark:text-white">{totalProductViews} views</strong>
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/50 p-3 dark:border-indigo-900/50 dark:bg-indigo-950/20">
+              <p className="text-[10px] font-semibold text-indigo-700 dark:text-indigo-400">Hari Ini</p>
+              <p className="text-lg md:text-2xl font-black text-slate-900 dark:text-white mt-0.5">{todayProductViews}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Kemarin</p>
+              <p className="text-lg md:text-2xl font-black text-slate-900 dark:text-white mt-0.5">{yesterdayProductViews}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Sebelumnya</p>
+              <p className="text-lg md:text-2xl font-black text-slate-900 dark:text-white mt-0.5">{previousProductViews}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Top Viewed Products + 7-Day Daily Trend */}
         <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-xs md:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -205,20 +294,50 @@ export default async function AdminDashboardOverview() {
           {topViewedProducts.length === 0 ? (
             <p className="text-xs text-slate-400">Belum ada data view produk.</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="space-y-2">
               {topViewedProducts.map((tp: any) => (
                 <div
                   key={tp.id}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/50"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/50"
                 >
-                  <span className="font-semibold text-slate-800 dark:text-slate-200 truncate pr-2">{tp.name}</span>
-                  <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
-                    {tp.viewCount} views
+                  <span className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[240px] sm:max-w-xs">
+                    {tp.name}
                   </span>
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold">
+                    <span className="rounded-md bg-white px-2 py-0.5 text-slate-600 border border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700">
+                      Hari ini: {tp.todayViews || 0}
+                    </span>
+                    <span className="rounded-md bg-white px-2 py-0.5 text-slate-600 border border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700">
+                      Kemarin: {tp.yesterdayViews || 0}
+                    </span>
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+                      Total: {tp.viewCount}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>
           )}
+        </div>
+
+        {/* 7-Day Daily Trend */}
+        <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-3">
+          <h2 className="text-xs md:text-sm font-bold text-slate-900 dark:text-white">
+            Riwayat 7 Hari Terakhir (WIB)
+          </h2>
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+            {dailyHistory.map((d, idx) => (
+              <div key={d.date} className="flex items-center justify-between py-2">
+                <span className="font-medium text-slate-700 dark:text-slate-300">
+                  {idx === 0 ? `${d.date} (Hari Ini)` : idx === 1 ? `${d.date} (Kemarin)` : d.date}
+                </span>
+                <div className="flex items-center gap-3 text-[11px]">
+                  <span className="text-emerald-600 font-bold">{d.siteVisits} web</span>
+                  <span className="text-indigo-600 font-bold">{d.productViews} produk</span>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
