@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PdfReaderPage({ params, searchParams }: Props) {
   const rows = await neonQuery<any>(
     `SELECT
-      p.id, p.name, p.slug, p."basePrice", p."discountPrice",
+      p.id, p.name, p.slug, p."basePrice", p."discountPrice", p."featuredImage",
       pa."pageCount", pa."convertedPages", pa."conversionStatus"
      FROM "Product" p
      LEFT JOIN "PdfAsset" pa ON pa."productId" = p.id
@@ -89,8 +89,10 @@ export default async function PdfReaderPage({ params, searchParams }: Props) {
 
   return (
     <PdfReaderClient
+      productId={product.id}
       productName={product.name}
       productSlug={product.slug}
+      featuredImage={product.featuredImage || ''}
       effectivePrice={effectivePrice}
       pageCount={product.pageCount || product.convertedPages}
       downloadUrl={downloadUrl}

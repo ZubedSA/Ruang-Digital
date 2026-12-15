@@ -64,7 +64,7 @@ export async function getStoreFeaturedProducts(limit = 4) {
     SELECT 
       p.id, p.name, p.slug, p.description, p."shortDescription", p.type, p.status,
       p."basePrice", p."discountPrice", p."categoryId", p."featuredImage", p."isFeatured",
-      p.stock, p."weightInGrams", p.sku, p."createdAt", p."updatedAt",
+      p.stock, p."weightInGrams", p.sku, COALESCE(p."viewCount", 0)::int as "viewCount", p."createdAt", p."updatedAt",
       json_build_object('id', c.id, 'name', c.name, 'slug', c.slug) as category
     FROM "Product" p
     LEFT JOIN "Category" c ON p."categoryId" = c.id
@@ -80,7 +80,7 @@ export async function getStoreFeaturedProducts(limit = 4) {
       SELECT 
         p.id, p.name, p.slug, p.description, p."shortDescription", p.type, p.status,
         p."basePrice", p."discountPrice", p."categoryId", p."featuredImage", p."isFeatured",
-        p.stock, p."weightInGrams", p.sku, p."createdAt", p."updatedAt",
+        p.stock, p."weightInGrams", p.sku, COALESCE(p."viewCount", 0)::int as "viewCount", p."createdAt", p."updatedAt",
         json_build_object('id', c.id, 'name', c.name, 'slug', c.slug) as category
       FROM "Product" p
       LEFT JOIN "Category" c ON p."categoryId" = c.id
@@ -98,7 +98,7 @@ export async function getStoreDigitalProducts(limit = 4) {
     SELECT 
       p.id, p.name, p.slug, p.description, p."shortDescription", p.type, p.status,
       p."basePrice", p."discountPrice", p."categoryId", p."featuredImage", p."isFeatured",
-      p.stock, p."weightInGrams", p.sku, p."createdAt", p."updatedAt",
+      p.stock, p."weightInGrams", p.sku, COALESCE(p."viewCount", 0)::int as "viewCount", p."createdAt", p."updatedAt",
       json_build_object('id', c.id, 'name', c.name, 'slug', c.slug) as category
     FROM "Product" p
     LEFT JOIN "Category" c ON p."categoryId" = c.id
@@ -114,7 +114,7 @@ export async function getStorePhysicalProducts(limit = 4) {
     SELECT 
       p.id, p.name, p.slug, p.description, p."shortDescription", p.type, p.status,
       p."basePrice", p."discountPrice", p."categoryId", p."featuredImage", p."isFeatured",
-      p.stock, p."weightInGrams", p.sku, p."createdAt", p."updatedAt",
+      p.stock, p."weightInGrams", p.sku, COALESCE(p."viewCount", 0)::int as "viewCount", p."createdAt", p."updatedAt",
       json_build_object('id', c.id, 'name', c.name, 'slug', c.slug) as category
     FROM "Product" p
     LEFT JOIN "Category" c ON p."categoryId" = c.id
@@ -160,7 +160,7 @@ export async function getStoreCatalogProducts(filters: {
     SELECT 
       p.id, p.name, p.slug, p.description, p."shortDescription", p.type, p.status,
       p."basePrice", p."discountPrice", p."categoryId", p."featuredImage", p."isFeatured",
-      p.stock, p."weightInGrams", p.sku, p."createdAt", p."updatedAt",
+      p.stock, p."weightInGrams", p.sku, COALESCE(p."viewCount", 0)::int as "viewCount", p."createdAt", p."updatedAt",
       json_build_object('id', c.id, 'name', c.name, 'slug', c.slug) as category
     FROM "Product" p
     LEFT JOIN "Category" c ON p."categoryId" = c.id
@@ -176,7 +176,7 @@ export async function getStoreProductBySlug(slug: string) {
     SELECT 
       p.id, p.name, p.slug, p.description, p."shortDescription", p.type, p.status,
       p."basePrice", p."discountPrice", p."categoryId", p."featuredImage", p."isFeatured",
-      p.stock, p."weightInGrams", p.sku, p."createdAt", p."updatedAt",
+      p.stock, p."weightInGrams", p.sku, COALESCE(p."viewCount", 0)::int as "viewCount", p."createdAt", p."updatedAt",
       json_build_object('id', c.id, 'name', c.name, 'slug', c.slug) as category,
       COALESCE((
         SELECT json_agg(json_build_object('id', pi.id, 'url', pi.url, 'altText', pi."altText", 'sortOrder', pi."sortOrder") ORDER BY pi."sortOrder" ASC)
@@ -208,7 +208,7 @@ export async function getAdminProductsList() {
     SELECT 
       p.id, p.name, p.slug, p.description, p."shortDescription", p.type, p.status,
       p."basePrice", p."discountPrice", p."categoryId", p."featuredImage", p."isFeatured",
-      p.stock, p."weightInGrams", p.sku, p."createdAt", p."updatedAt",
+      p.stock, p."weightInGrams", p.sku, COALESCE(p."viewCount", 0)::int as "viewCount", p."createdAt", p."updatedAt",
       json_build_object('id', c.id, 'name', c.name, 'slug', c.slug) as category,
       COALESCE((SELECT json_agg(row_to_json(pf)) FROM "ProductFile" pf WHERE pf."productId" = p.id), '[]'::json) as files,
       COALESCE((SELECT json_agg(row_to_json(pv)) FROM "ProductVariant" pv WHERE pv."productId" = p.id), '[]'::json) as variants
@@ -224,7 +224,7 @@ export async function getAdminProductById(id: string) {
     SELECT 
       p.id, p.name, p.slug, p.description, p."shortDescription", p.type, p.status,
       p."basePrice", p."discountPrice", p."categoryId", p."featuredImage", p."isFeatured",
-      p.stock, p."weightInGrams", p.sku, p."createdAt", p."updatedAt",
+      p.stock, p."weightInGrams", p.sku, COALESCE(p."viewCount", 0)::int as "viewCount", p."createdAt", p."updatedAt",
       json_build_object('id', c.id, 'name', c.name, 'slug', c.slug) as category,
       COALESCE((
         SELECT json_agg(json_build_object('id', pi.id, 'url', pi.url, 'altText', pi."altText", 'sortOrder', pi."sortOrder") ORDER BY pi."sortOrder" ASC)

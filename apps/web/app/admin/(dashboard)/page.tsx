@@ -2,9 +2,9 @@ import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@ruang-digital/db';
 import { formatRupiah, formatIndonesianDateTime } from '@ruang-digital/utils';
-import { DollarSign, ShoppingCart, Users, Package, AlertTriangle } from 'lucide-react';
+import { DollarSign, ShoppingCart, Users, Package, AlertTriangle, Eye, Globe } from 'lucide-react';
 
-import { getAdminDashboardStats } from '@/lib/neon';
+import { getAdminDashboardStats, neonQuery } from '@/lib/neon';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +16,10 @@ export default async function AdminDashboardOverview() {
   let physicalProductsCount = 0;
   let lowStockProducts: any[] = [];
   let recentOrders: any[] = [];
+  let todayVisitors = 0;
+  let totalUniqueVisitors = 0;
+  let totalProductViews = 0;
+  let topViewedProducts: any[] = [];
 
   try {
     const [
@@ -70,6 +74,30 @@ export default async function AdminDashboardOverview() {
     } catch (neonErr) {
       console.error('Neon stats error:', neonErr);
     }
+  }
+
+  // Load anonymous visitor & product view analytics
+  try {
+    const now = new Date();
+    const todayWib = new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const [todayRows, totalVisRows, totalViewRows, topProdRows] = await Promise.all([
+      neonQuery<{ count: number }>('SELECT count(*)::int as count FROM "SiteVisit" WHERE "visitDate" = $1', [todayWib]),
+      neonQuery<{ count: number }>('SELECT count(DISTINCT "visitorId")::int as count FROM "SiteVisit"'),
+      neonQuery<{ total: number }>('SELECT COALESCE(SUM("viewCount"), 0)::int as total FROM "Product"'),
+      neonQuery<any>(
+        `SELECT id, name, slug, COALESCE("viewCount", 0)::int as "viewCount"
+         FROM "Product"
+         WHERE status = 'ACTIVE'
+         ORDER BY COALESCE("viewCount", 0) DESC, "createdAt" DESC
+         LIMIT 5`
+      ),
+    ]);
+    todayVisitors = todayRows[0]?.count || 0;
+    totalUniqueVisitors = totalVisRows[0]?.count || 0;
+    totalProductViews = totalViewRows[0]?.total || 0;
+    topViewedProducts = topProdRows || [];
+  } catch (analyticsErr) {
+    console.warn('Admin analytics query warning:', analyticsErr);
   }
 
   return (
@@ -130,6 +158,67 @@ export default async function AdminDashboardOverview() {
             </span>
           </div>
           <p className="text-[10px] md:text-[11px] text-slate-500 dark:text-slate-400">Satu sistem katalog terpadu</p>
+        </div>
+      </div>
+
+      {/* Visitor & Product View Analytics Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
+        <div className="lg:col-span-5 grid grid-cols-3 gap-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-1.5">
+            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+              <span className="text-[10px] font-semibold">Hari Ini</span>
+              <Globe className="h-3.5 w-3.5 text-emerald-600" />
+            </div>
+            <p className="text-lg md:text-2xl font-black text-slate-900 dark:text-white">{todayVisitors}</p>
+            <p className="text-[10px] text-slate-400">Pengunjung web</p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-1.5">
+            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+              <span className="text-[10px] font-semibold">Total Unik</span>
+              <Users className="h-3.5 w-3.5 text-sky-600" />
+            </div>
+            <p className="text-lg md:text-2xl font-black text-slate-900 dark:text-white">{totalUniqueVisitors}</p>
+            <p className="text-[10px] text-slate-400">Pengunjung web</p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-1.5">
+            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+              <span className="text-[10px] font-semibold">View Produk</span>
+              <Eye className="h-3.5 w-3.5 text-indigo-600" />
+            </div>
+            <p className="text-lg md:text-2xl font-black text-slate-900 dark:text-white">{totalProductViews}</p>
+            <p className="text-[10px] text-slate-400">Total dilihat</p>
+          </div>
+        </div>
+
+        <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs md:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Eye className="h-4 w-4 text-emerald-600" />
+              <span>Produk Paling Banyak Dilihat</span>
+            </h2>
+            <Link href="/admin/products" className="text-[11px] font-semibold text-emerald-600 hover:underline">
+              Lihat Semua →
+            </Link>
+          </div>
+          {topViewedProducts.length === 0 ? (
+            <p className="text-xs text-slate-400">Belum ada data view produk.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {topViewedProducts.map((tp: any) => (
+                <div
+                  key={tp.id}
+                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/50"
+                >
+                  <span className="font-semibold text-slate-800 dark:text-slate-200 truncate pr-2">{tp.name}</span>
+                  <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+                    {tp.viewCount} views
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

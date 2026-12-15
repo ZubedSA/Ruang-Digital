@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCart } from '@/components/CartContext';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -15,26 +17,34 @@ import {
   Loader2,
   AlertCircle,
   RotateCcw,
+  ShieldAlert,
 } from 'lucide-react';
 import { formatRupiah } from '@ruang-digital/utils';
 
 interface PdfReaderClientProps {
+  productId: string;
   productName: string;
   productSlug: string;
+  featuredImage?: string;
   effectivePrice: number;
   pageCount: number;
   downloadUrl?: string | null;
 }
 
 export function PdfReaderClient({
+  productId,
   productName,
   productSlug,
+  featuredImage = '',
   effectivePrice,
   pageCount,
   downloadUrl,
 }: PdfReaderClientProps) {
+  const router = useRouter();
+  const { addItem } = useCart();
   const storageKey = `rd_pdf_page_${productSlug}`;
   const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [jumpInput, setJumpInput] = useState('1');
@@ -42,6 +52,10 @@ export function PdfReaderClient({
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isBlurred, setIsBlurred] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const isPaidBuyer = Boolean(downloadUrl);
 
   // Restore last read page from localStorage
   useEffect(() => {
@@ -56,27 +70,123 @@ export function PdfReaderClient({
     }
   }, [storageKey, pageCount]);
 
-  // Persist last read page
+  // Render current page onto <canvas> with tiled diagonal watermark baked into pixels
   useEffect(() => {
+    let cancelled = false;
     setJumpInput(String(currentPage));
     setIsLoading(true);
     setLoadError(false);
+
     try {
       localStorage.setItem(storageKey, String(currentPage));
     } catch {
       // ignore storage errors
     }
 
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = `/api/pdf-reader/${encodeURIComponent(productSlug)}/page/${currentPage}`;
+
+    img.onload = () => {
+      if (cancelled) return;
+      const canvas = canvasRef.current;
+      if (!canvas) {
+        setIsLoading(false);
+        return;
+      }
+
+      canvas.width = img.naturalWidth || 1000;
+      canvas.height = img.naturalHeight || 1400;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        setIsLoading(false);
+        return;
+      }
+
+      // Draw PDF page
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      // Bake tiled diagonal watermark across the entire canvas for free readers
+      // (Cannot be cropped out and cannot be removed via DevTools HTML inspection)
+      if (!isPaidBuyer) {
+        ctx.save();
+        const fontSize = Math.max(20, Math.round(canvas.width / 34));
+        ctx.font = `700 ${fontSize}px "Open Sans", Arial, sans-serif`;
+        ctx.fillStyle = 'rgba(16, 118, 25, 0.14)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const stepX = Math.max(260, Math.round(canvas.width * 0.34));
+        const stepY = Math.max(190, Math.round(canvas.height * 0.18));
+        const label = 'RUANG DIGITAL • PREVIEW GRATIS';
+
+        for (let y = -canvas.height * 0.5; y < canvas.height * 1.5; y += stepY) {
+          for (let x = -canvas.width * 0.5; x < canvas.width * 1.5; x += stepX) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate((-28 * Math.PI) / 180);
+            ctx.fillText(label, 0, 0);
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+      }
+
+      setIsLoading(false);
+    };
+
+    img.onerror = () => {
+      if (cancelled) return;
+      setIsLoading(false);
+      setLoadError(true);
+    };
+
     // Gently preload the next page only (lazy loading)
     if (currentPage < pageCount) {
       const preload = new Image();
       preload.src = `/api/pdf-reader/${encodeURIComponent(productSlug)}/page/${currentPage + 1}`;
     }
-  }, [currentPage, pageCount, productSlug, storageKey]);
 
-  // Keyboard navigation
+    const handleBuyPdf = () => {
+    addItem({
+      productId,
+      variantId: null,
+      name: productName,
+      slug: productSlug,
+      price: effectivePrice,
+      image: featuredImage,
+      type: 'DIGITAL',
+      quantity: 1,
+    });
+    router.push('/checkout');
+  };
+
+  return () => {
+      cancelled = true;
+    };
+  }, [currentPage, pageCount, productSlug, storageKey, isPaidBuyer, reloadTick]);
+
+  // Keyboard navigation + anti-save/print/PrintScreen shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+
+      // Block Save (Ctrl+S), Print (Ctrl+P), View Source (Ctrl+U)
+      if ((e.ctrlKey || e.metaKey) && (key === 's' || key === 'p' || key === 'u')) {
+        e.preventDefault();
+        return;
+      }
+
+      // Detect PrintScreen key and blur briefly
+      if (e.key === 'PrintScreen') {
+        setIsBlurred(true);
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText('').catch(() => {});
+        }
+        setTimeout(() => setIsBlurred(false), 2500);
+        return;
+      }
+
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') {
         setCurrentPage((p) => Math.min(pageCount, p + 1));
@@ -88,15 +198,56 @@ export function PdfReaderClient({
         setZoom((z) => Math.max(50, z - 25));
       }
     };
+
+    const onVisibilityOrBlur = () => {
+      if (document.hidden) {
+        setIsBlurred(true);
+      } else {
+        setIsBlurred(false);
+      }
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('visibilitychange', onVisibilityOrBlur);
+    const handleBuyPdf = () => {
+    addItem({
+      productId,
+      variantId: null,
+      name: productName,
+      slug: productSlug,
+      price: effectivePrice,
+      image: featuredImage,
+      type: 'DIGITAL',
+      quantity: 1,
+    });
+    router.push('/checkout');
+  };
+
+  return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('visibilitychange', onVisibilityOrBlur);
+    };
   }, [pageCount]);
 
   // Fullscreen change listener
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
+    const handleBuyPdf = () => {
+    addItem({
+      productId,
+      variantId: null,
+      name: productName,
+      slug: productSlug,
+      price: effectivePrice,
+      image: featuredImage,
+      type: 'DIGITAL',
+      quantity: 1,
+    });
+    router.push('/checkout');
+  };
+
+  return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
   const toggleFullscreen = async () => {
@@ -107,7 +258,7 @@ export function PdfReaderClient({
         await document.exitFullscreen();
       }
     } catch {
-      // ignore unsupported fullscreen API (e.g. older iOS Safari)
+      // ignore unsupported fullscreen API
     }
   };
 
@@ -121,15 +272,28 @@ export function PdfReaderClient({
     }
   };
 
-  const imageUrl = `/api/pdf-reader/${encodeURIComponent(productSlug)}/page/${currentPage}`;
+  const handleBuyPdf = () => {
+    addItem({
+      productId,
+      variantId: null,
+      name: productName,
+      slug: productSlug,
+      price: effectivePrice,
+      image: featuredImage,
+      type: 'DIGITAL',
+      quantity: 1,
+    });
+    router.push('/checkout');
+  };
 
   return (
     <div
       ref={containerRef}
-      className="flex min-h-screen flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+      onContextMenu={(e) => e.preventDefault()}
+      className="flex min-h-screen flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 select-none"
     >
       {/* Top Reader Toolbar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 sm:px-5 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 sm:px-5 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 print:hidden">
         <div className="flex items-center gap-2 min-w-0">
           <Link
             href={`/produk/${productSlug}`}
@@ -143,7 +307,7 @@ export function PdfReaderClient({
               {productName}
             </h1>
             <p className="text-[10px] text-slate-500 dark:text-slate-400">
-              Mode Baca Gratis • Hal. {currentPage} / {pageCount}
+              {isPaidBuyer ? 'Akses Penuh' : 'Mode Baca Gratis'} • Hal. {currentPage} / {pageCount}
             </p>
           </div>
         </div>
@@ -168,28 +332,36 @@ export function PdfReaderClient({
               <span className="sm:hidden">Unduh</span>
             </a>
           ) : (
-            <Link
-              href={`/produk/${productSlug}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700 transition-colors"
+            <button
+              type="button"
+              onClick={handleBuyPdf}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700 active:scale-95 transition-all"
             >
               <ShoppingCart className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Beli PDF ({formatRupiah(effectivePrice)})</span>
               <span className="sm:hidden">Beli</span>
-            </Link>
+            </button>
           )}
         </div>
       </header>
 
-      {/* Main Page Viewport */}
-      <main className="flex-1 overflow-auto px-2 py-4 sm:px-6 sm:py-6 flex flex-col items-center">
-        <div
-          className="relative flex min-h-[60vh] w-full flex-col items-center justify-start"
-          onContextMenu={(e) => e.preventDefault()}
-        >
+      {/* Main Page Viewport (hidden on print) */}
+      <main className="flex-1 overflow-auto px-2 py-4 sm:px-6 sm:py-6 flex flex-col items-center print:hidden">
+        <div className="relative flex min-h-[60vh] w-full flex-col items-center justify-start">
           {isLoading && !loadError && (
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
               <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
               <span>Memuat halaman {currentPage}...</span>
+            </div>
+          )}
+
+          {isBlurred && (
+            <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-slate-950/95 text-white text-center px-6">
+              <ShieldAlert className="h-10 w-10 text-emerald-400" />
+              <p className="text-sm font-bold">Konten Dilindungi</p>
+              <p className="text-xs text-slate-300 max-w-sm">
+                Beli produk ini untuk mendapatkan akses unduhan file PDF asli yang bersih tanpa watermark.
+              </p>
             </div>
           )}
 
@@ -199,10 +371,7 @@ export function PdfReaderClient({
               <p className="font-semibold">Gagal memuat halaman {currentPage}.</p>
               <button
                 type="button"
-                onClick={() => {
-                  setLoadError(false);
-                  setIsLoading(true);
-                }}
+                onClick={() => setReloadTick((t) => t + 1)}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 font-bold text-white hover:bg-rose-700"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -212,19 +381,11 @@ export function PdfReaderClient({
           ) : (
             <div
               className="mx-auto transition-all duration-150"
-              style={{ width: zoom <= 100 ? `${zoom}%` : `${zoom}%`, maxWidth: zoom <= 100 ? '860px' : 'none' }}
+              style={{ width: `${zoom}%`, maxWidth: zoom <= 100 ? '860px' : 'none' }}
             >
-              <img
-                key={imageUrl}
-                src={imageUrl}
-                alt={`${productName} - Halaman ${currentPage}`}
-                draggable={false}
-                onLoad={() => setIsLoading(false)}
-                onError={() => {
-                  setIsLoading(false);
-                  setLoadError(true);
-                }}
-                className={`mx-auto h-auto w-full rounded-lg bg-white shadow-md select-none transition-opacity duration-200 ${
+              <canvas
+                ref={canvasRef}
+                className={`mx-auto h-auto w-full rounded-lg bg-white shadow-md transition-opacity duration-200 ${
                   isLoading ? 'opacity-20' : 'opacity-100'
                 }`}
               />
@@ -234,7 +395,7 @@ export function PdfReaderClient({
       </main>
 
       {/* Bottom Controls Bar */}
-      <footer className="sticky bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
+      <footer className="sticky bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 print:hidden">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2">
           {/* Prev / Next + Jump to Page */}
           <div className="flex items-center gap-1.5">

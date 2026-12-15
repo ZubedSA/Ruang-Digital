@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@ruang-digital/db';
 import { formatRupiah } from '@ruang-digital/utils';
-import { Plus, Download, Package, Edit, ExternalLink } from 'lucide-react';
+import { Plus, Download, Package, Edit, ExternalLink, Eye } from 'lucide-react';
 
 import { getAdminProductsList } from '@/lib/neon';
 
@@ -11,20 +11,20 @@ export const dynamic = 'force-dynamic';
 export default async function AdminProductsPage() {
   let products: any[] = [];
   try {
-    products = await prisma.product.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: {
-        category: true,
-        files: true,
-        variants: true,
-      },
-    });
+    products = await getAdminProductsList();
   } catch (err) {
-    console.warn('Prisma admin products query failed, using Neon HTTP fallback:', err);
+    console.warn('Neon admin products query failed, using Prisma fallback:', err);
     try {
-      products = await getAdminProductsList();
-    } catch (neonErr) {
-      console.error('Neon admin products query error:', neonErr);
+      products = await prisma.product.findMany({
+        orderBy: { createdAt: 'desc' },
+        include: {
+          category: true,
+          files: true,
+          variants: true,
+        },
+      });
+    } catch (prismaErr) {
+      console.error('Prisma admin products query error:', prismaErr);
     }
   }
 
@@ -113,15 +113,21 @@ export default async function AdminProductsPage() {
                     </td>
 
                     <td className="p-4">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          p.status === 'ACTIVE'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 dark:border-emerald-800'
-                            : 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
-                        }`}
-                      >
-                        {p.status}
-                      </span>
+                      <div className="flex flex-col gap-1 items-start">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            p.status === 'ACTIVE'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 dark:border-emerald-800'
+                              : 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                          <Eye className="h-3 w-3 text-emerald-600" />
+                          {p.viewCount ?? 0} dilihat
+                        </span>
+                      </div>
                     </td>
 
                     <td className="p-4 text-right">
@@ -198,6 +204,10 @@ export default async function AdminProductsPage() {
                     }`}
                   >
                     {p.status}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    <Eye className="h-3 w-3 text-emerald-600" />
+                    {p.viewCount ?? 0}
                   </span>
                 </div>
                 <span className="text-sm font-bold text-slate-900 dark:text-white">
