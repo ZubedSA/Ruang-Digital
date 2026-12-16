@@ -98,8 +98,7 @@ export default function NewProductPage() {
         throw new Error(data.error || 'Gagal menyimpan produk.');
       }
 
-      router.push('/admin/products');
-      router.refresh();
+      window.location.assign('/admin/products');
     } catch (err: any) {
       const msg = err?.message || '';
       if (msg === 'Failed to fetch') {

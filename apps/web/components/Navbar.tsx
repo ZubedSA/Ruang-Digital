@@ -22,7 +22,7 @@ export function Navbar({ user }: { user?: { id: string; name: string; role: stri
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200/70 bg-white/80 backdrop-blur-xl dark:border-slate-800/70 dark:bg-slate-950/80">
+    <header className="sticky top-0 z-40 w-full border-b border-slate-200/70 bg-white/80 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#070B09]/80">
       <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Logo */}
         <div className="flex items-center gap-6">
@@ -43,23 +43,23 @@ export function Navbar({ user }: { user?: { id: string; name: string; role: stri
           </Link>
 
           {/* Desktop Nav Links */}
-          <nav className="hidden md:flex items-center gap-1 text-sm font-medium text-slate-600 dark:text-slate-300">
-            <Link href="/produk" className="rounded-md px-3 py-1.5 transition-colors hover:text-emerald-600 hover:bg-slate-50 dark:hover:bg-slate-900">
+          <nav className="hidden lg:flex items-center gap-1 text-sm font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+            <Link href="/produk" className="rounded-md px-2.5 py-1.5 transition-colors hover:text-emerald-600 hover:bg-slate-50 dark:hover:bg-slate-900">
               Semua Produk
             </Link>
-            <Link href="/produk?cat=aplikasi" className="rounded-md px-3 py-1.5 transition-colors hover:text-emerald-600 hover:bg-slate-50 dark:hover:bg-slate-900">
+            <Link href="/produk?cat=aplikasi" className="rounded-md px-2.5 py-1.5 transition-colors hover:text-emerald-600 hover:bg-slate-50 dark:hover:bg-slate-900">
               Aplikasi
             </Link>
-            <Link href="/produk?cat=ebook" className="rounded-md px-3 py-1.5 transition-colors hover:text-emerald-600 hover:bg-slate-50 dark:hover:bg-slate-900">
+            <Link href="/produk?cat=ebook" className="rounded-md px-2.5 py-1.5 transition-colors hover:text-emerald-600 hover:bg-slate-50 dark:hover:bg-slate-900">
               Ebook
             </Link>
-            <Link href="/produk?cat=template" className="rounded-md px-3 py-1.5 transition-colors hover:text-emerald-600 hover:bg-slate-50 dark:hover:bg-slate-900">
+            <Link href="/produk?cat=template" className="rounded-md px-2.5 py-1.5 transition-colors hover:text-emerald-600 hover:bg-slate-50 dark:hover:bg-slate-900">
               Template
             </Link>
-            <Link href="/produk?cat=merchandise" className="rounded-md px-3 py-1.5 transition-colors hover:text-emerald-600 hover:bg-slate-50 dark:hover:bg-slate-900">
+            <Link href="/produk?cat=merchandise" className="rounded-md px-2.5 py-1.5 transition-colors hover:text-emerald-600 hover:bg-slate-50 dark:hover:bg-slate-900">
               Merchandise
             </Link>
-            <Link href="/jasa" className="rounded-md px-3 py-1.5 font-bold text-emerald-600 transition-colors hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-slate-900">
+            <Link href="/jasa" className="rounded-md px-2.5 py-1.5 font-bold text-emerald-600 transition-colors hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-slate-900">
               Layanan Jasa
             </Link>
           </nav>
@@ -75,7 +75,7 @@ export function Navbar({ user }: { user?: { id: string; name: string; role: stri
               placeholder="Cari produk digital / fisik..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 w-full rounded-full border border-slate-200/90 bg-slate-50/90 pl-10 pr-4 text-xs text-slate-900 transition-all placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+              className="h-9 w-full rounded-full border border-slate-200/90 bg-slate-50/90 pl-10 pr-4 text-xs text-slate-900 transition-all placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-slate-100 dark:focus:bg-white/[0.08]"
             />
           </form>
 
@@ -85,7 +85,7 @@ export function Navbar({ user }: { user?: { id: string; name: string; role: stri
           {/* Cart Icon */}
           <Link
             href="/cart"
-            className="relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+            className="relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.07] transition-colors"
             title="Keranjang Belanja"
           >
             <ShoppingBag className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
@@ -99,7 +99,7 @@ export function Navbar({ user }: { user?: { id: string; name: string; role: stri
           {/* Cek Pesanan (Desktop) */}
           <Link
             href="/cek-pesanan"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 transition-colors"
+            className="hidden sm:inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 transition-colors"
           >
             <PackageSearch className="h-4 w-4" />
             <span>Cek Pesanan</span>

@@ -7,13 +7,17 @@ import { Plus, Download, Package, Edit, ExternalLink, Eye } from 'lucide-react';
 import { getAdminProductsList } from '@/lib/neon';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 
 export default async function AdminProductsPage() {
   let products: any[] = [];
   try {
     products = await getAdminProductsList();
   } catch (err) {
-    console.warn('Neon admin products query failed, using Prisma fallback:', err);
+    console.warn('Neon admin products query failed:', err);
+  }
+
+  if (!products || products.length === 0) {
     try {
       products = await prisma.product.findMany({
         orderBy: { createdAt: 'desc' },

@@ -4,9 +4,9 @@ import { Sparkles, ShieldCheck, Zap, DownloadCloud, Truck } from 'lucide-react';
 
 export function Footer() {
   return (
-    <footer className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 pb-20 md:pb-8">
+    <footer className="border-t border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#060908] pb-20 md:pb-8">
       {/* Value Proposition Strip */}
-      <div className="border-b border-slate-100 dark:border-slate-800/80 py-8">
+      <div className="border-b border-slate-100 dark:border-white/[0.06] py-8">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             <div className="flex items-center gap-3">

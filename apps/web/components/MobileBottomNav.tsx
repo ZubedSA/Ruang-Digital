@@ -20,7 +20,7 @@ export function MobileBottomNav({ user }: { user?: { id: string; name: string } 
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 pt-1 md:hidden pointer-events-none">
-      <nav className="pointer-events-auto mx-auto max-w-md rounded-2xl border border-slate-200/80 bg-white/85 px-2 py-1.5 shadow-[0_8px_30px_rgb(0,0,0,0.08)] backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/85 dark:shadow-[0_8px_30px_rgb(0,0,0,0.35)]">
+      <nav className="pointer-events-auto mx-auto max-w-md rounded-2xl border border-slate-200/80 bg-white/85 px-2 py-1.5 shadow-[0_8px_30px_rgb(0,0,0,0.08)] backdrop-blur-xl dark:border-white/[0.1] dark:bg-[#0C120F]/90 dark:shadow-[0_10px_35px_rgba(0,0,0,0.65)]">
         <div className="grid grid-cols-5 items-center gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;

@@ -60,7 +60,7 @@ export function ProductImageGallery({
       {/* Main Image Container */}
       <div
         onClick={() => setIsZoomed(true)}
-        className="group relative flex aspect-[4/3] w-full cursor-zoom-in items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900 shadow-sm"
+        className="group relative flex w-full cursor-zoom-in items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900 shadow-sm"
       >
         <img
           src={currentImage}
@@ -68,7 +68,7 @@ export function ProductImageGallery({
           onError={() => {
             setBrokenImages((prev) => ({ ...prev, [rawImage]: true }));
           }}
-          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+          className="w-full h-auto max-h-[520px] object-contain mx-auto block transition-transform duration-500 ease-out group-hover:scale-[1.02]"
         />
 
         {/* Tipe Badge (Digital / Fisik) */}

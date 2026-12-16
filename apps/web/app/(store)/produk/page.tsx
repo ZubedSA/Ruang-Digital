@@ -74,7 +74,7 @@ export default async function ProductsCatalogPage({ searchParams }: SearchParams
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Header & Title */}
-      <div className="space-y-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+      <div className="animate-fade-up space-y-4 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white">
             Katalog Produk Ruang Digital

@@ -126,6 +126,8 @@ export async function POST(req: NextRequest) {
 
     revalidatePath('/');
     revalidatePath('/produk');
+    revalidatePath('/admin/products');
+    revalidatePath('/admin');
 
     const product = {
       id: newId,

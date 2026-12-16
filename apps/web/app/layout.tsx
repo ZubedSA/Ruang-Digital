@@ -37,7 +37,7 @@ export default async function RootLayout({
       <head>
         <ThemeScript storageKey="ruang-digital-theme" defaultTheme="system" />
       </head>
-      <body className="flex min-h-screen flex-col font-sans bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-emerald-500 selection:text-white transition-colors duration-150">
+      <body className="flex min-h-screen flex-col font-sans bg-slate-50 text-slate-900 dark:bg-[#070B09] dark:text-slate-100 antialiased selection:bg-emerald-500 selection:text-white transition-colors duration-200">
         <ThemeProvider storageKey="ruang-digital-theme" defaultTheme="system">
           <Suspense fallback={null}>
             <NavigationProgress />

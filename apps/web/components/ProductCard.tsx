@@ -83,17 +83,17 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   );
 
   return (
-    <div className="group relative flex flex-col rounded-2xl border border-slate-200/75 bg-white shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500/40 hover:shadow-[0_12px_28px_-8px_rgba(15,23,42,0.12)] dark:border-slate-800/80 dark:bg-slate-900/90 dark:shadow-none overflow-hidden">
+    <div className="group relative flex flex-col rounded-2xl border border-slate-200/75 bg-white shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500/40 hover:shadow-[0_12px_28px_-8px_rgba(15,23,42,0.12)] dark:border-white/[0.08] dark:bg-[#0D1410]/90 dark:backdrop-blur-md dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] dark:hover:border-emerald-500/45 dark:hover:shadow-[0_14px_34px_-10px_rgba(22,150,30,0.28)] overflow-hidden">
       {/* Product Image & Badges */}
       <Link
         href={`/produk/${product.slug}`}
-        className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-slate-100/80 dark:bg-slate-800/80"
+        className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-slate-50/90 p-2 dark:bg-[#070B09]/80"
       >
         <img
           src={imgSrc}
           alt={product.name}
           onError={() => setImgSrc(defaultPlaceholder)}
-          className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
+          className="max-h-full max-w-full w-auto h-auto rounded-lg object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           loading="lazy"
         />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/25 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
@@ -177,7 +177,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             onClick={handleQuickAdd}
             className={`flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl transition-all active:scale-90 ${justAdded
                 ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
-                : 'bg-slate-100 text-slate-700 hover:bg-emerald-600 hover:text-white dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-emerald-600'
+                : 'bg-slate-100 text-slate-700 hover:bg-emerald-600 hover:text-white dark:bg-white/[0.07] dark:text-slate-200 dark:hover:bg-emerald-500'
               }`}
             title="Tambah ke Keranjang"
           >

@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { ProductCard } from '@/components/ProductCard';
+import { RevealOnScroll } from '@/components/RevealOnScroll';
 import { ArrowRight, Sparkles, Laptop, BookOpen, Layers, ShoppingBag, ShieldCheck, Download, Truck, Code2, FileSpreadsheet, Palette, Video } from 'lucide-react';
 
 import { getStoreCategories, getStoreFeaturedProducts, getStoreDigitalProducts, getStorePhysicalProducts } from '@/lib/neon';
@@ -62,19 +63,19 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col gap-10 sm:gap-16">
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-slate-200/60 bg-gradient-to-b from-emerald-50/70 via-white to-slate-50/40 dark:border-slate-800/60 dark:from-emerald-950/25 dark:via-slate-950 dark:to-slate-950 py-10 sm:py-16 md:py-20">
+      <section className="relative overflow-hidden border-b border-slate-200/60 bg-gradient-to-b from-emerald-50/70 via-white to-slate-50/40 dark:border-white/[0.06] dark:from-[#0B1B11] dark:via-[#070B09] dark:to-[#070B09] py-10 sm:py-16 md:py-20">
         {/* Subtle ambient glow */}
-        <div className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 sm:h-96 sm:w-96 -translate-x-1/2 rounded-full bg-emerald-400/15 blur-3xl dark:bg-emerald-500/10" />
+        <div className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 sm:h-96 sm:w-96 -translate-x-1/2 rounded-full bg-emerald-400/15 blur-3xl dark:bg-emerald-500/15 animate-float-slow" />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center text-center max-w-3xl mx-auto space-y-4 sm:space-y-6">
             {/* Pill Tag */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200/80 bg-white/80 px-3.5 py-1 text-[11px] sm:text-xs font-semibold text-emerald-800 shadow-sm backdrop-blur-md dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300">
+            <div className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-emerald-200/80 bg-white/80 px-3.5 py-1 text-[11px] sm:text-xs font-semibold text-emerald-800 shadow-sm backdrop-blur-md dark:border-emerald-400/20 dark:bg-emerald-950/50 dark:text-emerald-300">
               <span>Belanja Praktis dan Berkualitas</span>
             </div>
 
             {/* Main Headline */}
-            <h1 className="text-[28px] leading-[1.18] font-extrabold tracking-tight text-slate-900 sm:text-5xl md:text-6xl dark:text-white">
+            <h1 className="animate-fade-up-1 text-[28px] leading-[1.18] font-extrabold tracking-tight text-slate-900 sm:text-5xl md:text-6xl dark:text-white">
               Koleksi Terbaik untuk{' '}
               <span
                 className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-700 via-emerald-600 to-emerald-500 dark:from-emerald-400 dark:via-emerald-300 dark:to-lime-300"
@@ -85,12 +86,12 @@ export default async function HomePage() {
             </h1>
 
             {/* Subtitle */}
-            <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+            <p className="animate-fade-up-2 text-sm sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
               Aplikasi premium, ebook panduan, template siap pakai, hingga merchandise. Bayar mudah via DANA &amp; QRIS, link produk langsung dikirim ke Email &amp; WhatsApp.
             </p>
 
             {/* CTA Action Buttons */}
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-1 w-full sm:w-auto">
+            <div className="animate-fade-up-3 grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-1 w-full sm:w-auto">
               <Link
                 href="/produk"
                 className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 sm:px-6 py-3 sm:py-3.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700 active:scale-[0.98] transition-all"
@@ -100,7 +101,7 @@ export default async function HomePage() {
               </Link>
               <Link
                 href="/produk?type=DIGITAL"
-                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/90 px-4 sm:px-6 py-3 sm:py-3.5 text-xs sm:text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-white active:scale-[0.98] transition-all"
+                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/90 px-4 sm:px-6 py-3 sm:py-3.5 text-xs sm:text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-50 dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-white dark:hover:bg-white/[0.09] active:scale-[0.98] transition-all"
               >
                 <Download className="h-4 w-4 text-emerald-600" />
                 <span>Produk Digital</span>
@@ -124,6 +125,7 @@ export default async function HomePage() {
       </section>
 
       {/* Category Icons Strip (Horizontal rail on mobile, 4-col grid on desktop) */}
+      <RevealOnScroll>
       <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-4 sm:mb-6">
           <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">Kategori Pilihan</h2>
@@ -176,6 +178,7 @@ export default async function HomePage() {
           </Link>
         </div>
       </section>
+      </RevealOnScroll>
 
       {/* Featured Products Showcase */}
       {featuredProducts.length > 0 && (
@@ -210,7 +213,7 @@ export default async function HomePage() {
 
       {/* Digital Products Section */}
       {digitalProducts.length > 0 && (
-        <section className="bg-slate-100/70 dark:bg-slate-900/40 py-10 sm:py-12">
+        <section className="bg-slate-100/70 dark:bg-white/[0.02] dark:border-y dark:border-white/[0.05] py-10 sm:py-12">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-4 sm:mb-6">
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
@@ -277,6 +280,7 @@ export default async function HomePage() {
       )}
 
       {/* Layanan Jasa Custom Section */}
+      <RevealOnScroll delayMs={80}>
       <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-4 sm:mb-6">
           <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
@@ -382,10 +386,11 @@ export default async function HomePage() {
           </Link>
         </div>
       </section>
+      </RevealOnScroll>
 
       {/* Trust & Guarantee Banner */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-8">
-        <div className="rounded-3xl bg-emerald-700 bg-gradient-to-br from-emerald-800 via-emerald-700 to-emerald-600 p-8 sm:p-12 text-white shadow-xl relative overflow-hidden">
+        <div className="rounded-3xl bg-emerald-700 bg-gradient-to-br from-emerald-800 via-emerald-700 to-emerald-600 dark:border dark:border-emerald-400/20 dark:from-[#082c12] dark:via-[#0d4d1b] dark:to-[#126921] dark:shadow-[0_20px_50px_-15px_rgba(22,150,30,0.35)] p-8 sm:p-12 text-white shadow-xl relative overflow-hidden">
           <div className="relative z-10 max-w-2xl space-y-4">
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
               Siap Meningkatkan Skill & Bisnis Anda?
